@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎄 聖誕老人神奇禮物袋抽籤系統</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Mountains+of+Christmas:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --xmas-red: #b91c1c;
+            --xmas-dark-red: #450a0a;
+            --xmas-green: #064e3b;
+            --xmas-dark-green: #022c22;
+            --xmas-gold: #fbbf24;
+            --xmas-gold-light: #fef08a;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background: radial-gradient(circle at 50% 25%, #164e38 0%, #092c20 45%, #1f0808 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #fffbeb;
+        }
+
+        .font-xmas {
+            font-family: 'Mountains of Christmas', 'Noto Sans TC', cursive;
+        }
+
+        /* 頂部閃爍彩燈 */
+        .light-wire {
+            background-image: repeating-linear-gradient(90deg, transparent 0, transparent 40px, #14532d 40px, #14532d 44px);
+        }
+        .bulb {
+            width: 14px;
+            height: 20px;
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            position: relative;
+            animation: glow 1.6s infinite alternate;
+        }
+        .bulb::before {
+            content: '';
+            position: absolute;
+            top: -5px;
+            left: 3px;
+            width: 8px;
+            height: 6px;
+            background: #1f2937;
+            border-radius: 2px;
+        }
+        .bulb-red { background: #ef4444; box-shadow: 0 0 15px #ef4444; animation-delay: 0s; }
+        .bulb-gold { background: #f59e0b; box-shadow: 0 0 15px #f59e0b; animation-delay: 0.4s; }
+        .bulb-green { background: #10b981; box-shadow: 0 0 15px #10b981; animation-delay: 0.8s; }
+        .bulb-blue { background: #3b82f6; box-shadow: 0 0 15px #3b82f6; animation-delay: 1.2s; }
+
+        @keyframes glow {
+            0% { opacity: 0.45; transform: scale(0.95); }
+            100% { opacity: 1; transform: scale(1.1); }
+        }
+
+        /* 節慶毛玻璃金邊卡片 */
+        .xmas-card {
+            background: linear-gradient(145deg, rgba(20, 45, 36, 0.85), rgba(38, 12, 12, 0.88));
+            backdrop-filter: blur(12px);
+            border: 1.5px solid rgba(251, 191, 36, 0.4);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(251, 191, 36, 0.08);
+        }
+
+        /* 掃描雷射光束 */
+        @keyframes scanBeam {
+            0% { top: 0%; opacity: 0.9; }
+            50% { top: 96%; opacity: 1; }
+            100% { top: 0%; opacity: 0.9; }
+        }
+        .scanner-laser {
+            position: absolute;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, #34d399, #fef08a, #34d399, transparent);
+            box-shadow: 0 0 15px #10b981, 0 0 25px #fbbf24;
+            animation: scanBeam 1.8s ease-in-out infinite;
+            z-index: 20;
+        }
+
+        /* 聖誕老人待機呼吸與點頭 */
+        @keyframes santaIdle {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-5px) rotate(1deg); }
+        }
+        .santa-idle {
+            animation: santaIdle 3s ease-in-out infinite;
+            transform-origin: bottom center;
+        }
+
+        @keyframes santaNod {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            30% { transform: scale(1.06) rotate(-4deg) translateY(-6px); }
+            60% { transform: scale(0.98) rotate(3deg) translateY(2px); }
+        }
+        .santa-nod {
+            animation: santaNod 0.45s ease-out;
+        }
+
+        /* 禮物袋膨脹彈跳 */
+        @keyframes bagReceive {
+            0% { transform: scale(1); }
+            35% { transform: scale(1.16, 0.9); }
+            65% { transform: scale(0.94, 1.12); }
+            100% { transform: scale(1); }
+        }
+        .bag-receive {
+            animation: bagReceive 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transform-origin: bottom center;
+        }
+
+        /* 聖誕老人劇烈甩袋子動畫 */
+        @keyframes shakeBagWild {
+            0% { transform: translate(0, 0) rotate(0deg) scale(1); }
+            10% { transform: translate(-18px, -25px) rotate(-18deg) scale(1.08); }
+            20% { transform: translate(20px, -35px) rotate(20deg) scale(1.12); }
+            30% { transform: translate(-22px, -15px) rotate(-22deg) scale(1.08); }
+            40% { transform: translate(22px, -40px) rotate(22deg) scale(1.14); }
+            50% { transform: translate(-15px, -20px) rotate(-15deg) scale(1.1); }
+            60% { transform: translate(18px, -35px) rotate(18deg) scale(1.12); }
+            70% { transform: translate(-20px, -25px) rotate(-20deg) scale(1.08); }
+            80% { transform: translate(15px, -15px) rotate(15deg) scale(1.05); }
+            90% { transform: translate(-8px, -8px) rotate(-8deg) scale(1.02); }
+            100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+        }
+        .bag-shaking {
+            animation: shakeBagWild 0.55s ease-in-out infinite;
+            transform-origin: bottom center;
+        }
+
+        @keyframes santaCheer {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            25% { transform: translateY(-14px) rotate(-6deg); }
+            75% { transform: translateY(-14px) rotate(6deg); }
+        }
+        .santa-cheering {
+            animation: santaCheer 0.45s ease-in-out infinite;
+            transform-origin: bottom center;
+        }
+
+        /* 飛入袋子的布條 */
+        .flying-ribbon {
+            position: fixed;
+            z-index: 60;
+            pointer-events: none;
+            padding: 6px 16px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #fffbeb;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.45);
+            white-space: nowrap;
+            border: 2px solid #fbbf24;
+            transition: transform 0.75s cubic-bezier(0.55, 0.055, 0.675, 0.19), opacity 0.75s ease-in;
+        }
+
+        /* 得獎布條彈出展開特效 */
+        @keyframes winnerRibbonPop {
+            0% {
+                opacity: 0;
+                transform: translateY(120px) scale(0.15) rotate(-15deg);
+            }
+            60% {
+                opacity: 1;
+                transform: translateY(-15px) scale(1.08) rotate(2deg);
+            }
+            80% {
+                transform: translateY(5px) scale(0.98) rotate(-1deg);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1) rotate(0deg);
+            }
+        }
+        .winner-ribbon-card {
+            background: linear-gradient(135deg, #991b1b 0%, #dc2626 50%, #991b1b 100%);
+            border: 3px solid #fbbf24;
+            box-shadow: 0 0 35px rgba(251, 191, 36, 0.75), inset 0 0 15px rgba(254, 240, 138, 0.5);
+            position: relative;
+            animation: winnerRibbonPop 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .winner-ribbon-card::before,
+        .winner-ribbon-card::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            width: 24px;
+            height: 75%;
+            background: #7f1d1d;
+            border: 2px solid #f59e0b;
+            transform: translateY(-50%);
+            z-index: -1;
+        }
+        .winner-ribbon-card::before {
+            left: -18px;
+            clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 35% 50%);
+        }
+        .winner-ribbon-card::after {
+            right: -18px;
+            clip-path: polygon(0 0, 100% 0, 65% 50%, 100% 100%, 0 100%);
+        }
+
+        /* 自訂捲軸 */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.25); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: rgba(251, 191, 36, 0.45); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(251, 191, 36, 0.75); }
+
+        /* 閃耀按鈕 */
+        .btn-gold-glow {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%);
+            box-shadow: 0 4px 20px rgba(245, 158, 11, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.6);
+            transition: all 0.2s ease;
+        }
+        .btn-gold-glow:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 8px 28px rgba(251, 191, 36, 0.75), inset 0 1px 2px rgba(255, 255, 255, 0.8);
+        }
+        .btn-gold-glow:active:not(:disabled) {
+            transform: translateY(1px) scale(0.98);
+        }
+    </style>
+</head>
+<body class="relative selection:bg-amber-400 selection:text-red-950">
+
+    <!-- 背景雪花與慶祝彩帶 Canvas -->
+    <canvas id="snowCanvas" class="fixed inset-0 pointer-events-none z-0"></canvas>
+    <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+    <!-- 頂部閃爍聖誕彩燈串 -->
+    <div class="relative z-20 w-full overflow-hidden pt-2 pb-3 select-none">
+        <div class="flex justify-around items-center max-w-7xl mx-auto px-2">
+            <div class="bulb bulb-red"></div>
+            <div class="bulb bulb-gold"></div>
+            <div class="bulb bulb-green"></div>
+            <div class="bulb bulb-blue"></div>
+            <div class="bulb bulb-red"></div>
+            <div class="bulb bulb-gold"></div>
+            <div class="bulb bulb-green"></div>
+            <div class="bulb bulb-blue hidden sm:block"></div>
+            <div class="bulb bulb-red hidden sm:block"></div>
+            <div class="bulb bulb-gold hidden md:block"></div>
+            <div class="bulb bulb-green hidden md:block"></div>
+            <div class="bulb bulb-blue hidden lg:block"></div>
+            <div class="bulb bulb-red hidden lg:block"></div>
+            <div class="bulb bulb-gold hidden lg:block"></div>
+        </div>
+    </div>
+
+    <!-- 頂部標題列 -->
+    <header class="relative z-20 max-w-7xl mx-auto px-4 pt-1 pb-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-center gap-3 text-center sm:text-left">
+            <span class="text-4xl drop-shadow-md">🎄</span>
+            <div>
+                <h1 class="text-2xl sm:text-3xl font-black tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-200 drop-shadow">
+                    聖誕老人神奇禮物袋抽籤
+                </h1>
+                <p class="text-xs sm:text-sm text-emerald-200/80">AI 視覺掃描名單 • 絲絨布條飛入 • 活力甩袋開獎</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button id="soundToggleBtn" onclick="toggleSound()" class="px-3.5 py-2 rounded-full bg-emerald-950/80 border border-amber-400/40 text-amber-200 hover:bg-emerald-900 transition flex items-center gap-1.5 text-sm shadow">
+                <span id="soundIcon">🔔</span>
+                <span id="soundText">音效：開啟</span>
+            </button>
+            <button onclick="resetAllData()" class="px-3.5 py-2 rounded-full bg-red-950/80 border border-red-400/40 text-red-200 hover:bg-red-900 transition text-sm shadow">
+                🗑️ 重置全部
+            </button>
+        </div>
+    </header>
+
+    <!-- 全域提示訊息橫幅 (取代 alert) -->
+    <div id="toastContainer" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none w-full max-w-md px-4"></div>
+
+    <!-- 主三欄響應式佈局 -->
+    <main class="relative z-20 max-w-7xl mx-auto px-4 pb-12 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- 左側面板：AI 掃描匯入與名單校對 (4 欄) -->
+        <section class="lg:col-span-4 xmas-card rounded-2xl p-5 flex flex-col gap-4">
+            <div class="flex items-center justify-between border-b border-amber-400/25 pb-3">
+                <h2 class="text-lg font-bold text-amber-300 flex items-center gap-2">
+                    <span>📸</span> 匯入與掃描名單
+                </h2>
+                <span class="text-xs px-2.5 py-0.5 rounded-full bg-emerald-800/80 text-emerald-200 border border-emerald-500/40">支援光影增強</span>
+            </div>
+
+            <!-- 圖片上傳 / 拖曳區 -->
+            <div id="dropZone" onclick="document.getElementById('imageInput').click()"
+                 class="relative group cursor-pointer border-2 border-dashed border-amber-400/50 hover:border-amber-300 rounded-xl p-4 text-center bg-black/25 hover:bg-black/35 transition overflow-hidden">
+                <input type="file" id="imageInput" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                
+                <!-- 預設提示畫面 -->
+                <div id="uploadPlaceholder" class="py-3 flex flex-col items-center gap-2">
+                    <div class="w-12 h-12 rounded-full bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-2xl group-hover:scale-110 transition">
+                        📷
+                    </div>
+                    <p class="text-sm font-bold text-amber-100">點擊或拖曳「名單照片/截圖」至此</p>
+                    <p class="text-xs text-emerald-200/70">AI 自動濾除紙張陰影、表格線，精準抓取人名</p>
+                </div>
+
+                <!-- 圖片預覽與掃描雷射特效區 -->
+                <div id="previewWrapper" class="hidden relative rounded-lg overflow-hidden max-h-48 flex items-center justify-center bg-black">
+                    <img id="previewImage" src="" alt="掃描預覽" class="max-h-48 w-auto object-contain transition-all duration-500">
+                    <div id="scannerLaser" class="scanner-laser hidden"></div>
+                    <div id="scanStatusOverlay" class="hidden absolute inset-0 bg-emerald-950/75 flex flex-col items-center justify-center p-3">
+                        <div class="w-8 h-8 border-4 border-amber-400 border-t-transparent rounded-full animate-spin mb-2"></div>
+                        <p id="scanStatusText" class="text-sm font-bold text-amber-300">正在增強對比度與去除陰影...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 快捷功能列：模擬範例掃描 & 光影濾鏡切換 -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <button onclick="runDemoScan()" class="flex-1 py-2 px-3 rounded-xl bg-emerald-800/80 hover:bg-emerald-700 border border-emerald-400/40 text-xs sm:text-sm font-bold text-emerald-100 transition flex items-center justify-center gap-1.5 shadow">
+                    <span>✨</span> 體驗範例圖片掃描
+                </button>
+                <label class="flex items-center gap-1.5 text-xs text-amber-200/90 cursor-pointer bg-black/25 px-3 py-2 rounded-xl border border-amber-400/20">
+                    <input type="checkbox" id="enhanceContrastToggle" checked class="accent-amber-400 rounded">
+                    <span>抗光影高對比</span>
+                </label>
+            </div>
+
+            <!-- 名單校對區 (可編輯文字框) -->
+            <div class="flex flex-col gap-1.5">
+                <div class="flex items-center justify-between">
+                    <label for="stagingTextarea" class="text-sm font-bold text-amber-200 flex items-center gap-1.5">
+                        <span>📝</span> 名單校對區 <span class="text-xs font-normal text-emerald-200/75">(一行一個名字，可直接修改)</span>
+                    </label>
+                    <button onclick="document.getElementById('stagingTextarea').value=''" class="text-xs text-red-300 hover:text-red-200 underline">清空輸入框</button>
+                </div>
+                <textarea id="stagingTextarea" rows="5"
+                    placeholder="掃描結果會出現在這裡，你也可以直接貼上名單...&#10;例如：&#10;王大明&#10;林小美&#10;陳志豪"
+                    class="w-full rounded-xl bg-black/40 border border-amber-400/35 focus:border-amber-400 focus:outline-none p-3 text-sm text-amber-50 placeholder-emerald-200/35 leading-relaxed"></textarea>
+            </div>
+
+            <!-- 確認匯入禮物袋按鈕 -->
+            <button id="importBtn" onclick="importNamesWithAnimation()"
+                class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-red-700 via-red-600 to-red-700 hover:from-red-600 hover:to-red-500 border-2 border-amber-400 text-amber-100 font-black text-base shadow-lg hover:shadow-amber-500/30 transition flex items-center justify-center gap-2 active:scale-95">
+                <span>🎀</span> 確認匯入禮物袋（布條飛入）
+            </button>
+        </section>
+
+        <!-- 中央主舞台：聖誕老人與大紅禮物袋 + 抽籤控制台 (5 欄) -->
+        <section class="lg:col-span-5 xmas-card rounded-2xl p-5 flex flex-col items-center justify-between relative overflow-hidden min-h-[540px]">
+            <!-- 舞台頂部裝飾光暈 -->
+            <div class="absolute -top-20 left-1/2 -translate-x-1/2 w-80 h-80 bg-amber-400/15 rounded-full blur-3xl pointer-events-none"></div>
+
+            <!-- 獎項與抽籤設定列 -->
+            <div class="w-full bg-black/30 border border-amber-400/30 rounded-xl p-3.5 flex flex-col gap-3 z-10">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs text-amber-200/80 mb-1">🏆 抽籤獎項名稱</label>
+                        <input type="text" id="prizeNameInput" value="🎄 聖誕驚喜大獎"
+                            class="w-full rounded-lg bg-emerald-950/90 border border-amber-400/40 px-3 py-1.5 text-sm font-bold text-amber-100 focus:outline-none focus:border-amber-300">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-amber-200/80 mb-1">👥 每次抽出人數</label>
+                        <div class="flex items-center gap-2">
+                            <input type="number" id="drawCountInput" min="1" max="20" value="1"
+                                class="w-full rounded-lg bg-emerald-950/90 border border-amber-400/40 px-3 py-1.5 text-sm font-bold text-amber-100 focus:outline-none focus:border-amber-300">
+                            <span class="text-xs text-amber-200 whitespace-nowrap">位</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between pt-1 border-t border-amber-400/15">
+                    <label class="flex items-center gap-2 text-xs sm:text-sm text-emerald-100 cursor-pointer select-none">
+                        <input type="checkbox" id="replaceAfterDraw" class="w-4 h-4 accent-amber-400 rounded">
+                        <span>抽出後放回袋中（可重複中獎）</span>
+                    </label>
+                    <span id="stageStatusHint" class="text-xs text-amber-300 font-medium">準備就緒 ✨</span>
+                </div>
+            </div>
+
+            <!-- 聖誕老人與絲絨禮物袋主視覺舞台 -->
+            <div id="santaStage" class="relative w-full flex-1 flex flex-col items-center justify-center my-4 select-none">
+                <!-- 袋內總人數浮動徽章 -->
+                <div id="bagCountBadge" class="mb-2 px-4 py-1 rounded-full bg-gradient-to-r from-amber-500 to-yellow-500 text-red-950 font-black text-sm shadow-lg border-2 border-white flex items-center gap-1.5 z-20">
+                    <span>🎁</span>
+                    <span>袋內共有 <span id="poolCountDisplay" class="text-lg">0</span> 張名牌布條</span>
+                </div>
+
+                <!-- 精緻向量繪製：聖誕老人 + 抱著大紅禮物袋 -->
+                <div class="relative w-72 h-72 sm:w-80 sm:h-80 flex items-center justify-center">
+                    <svg viewBox="0 0 360 340" class="w-full h-full drop-shadow-2xl overflow-visible">
+                        <defs>
+                            <!-- 絲絨紅漸層 -->
+                            <radialGradient id="bagVelvet" cx="35%" cy="30%" r="70%">
+                                <stop offset="0%" stop-color="#ef4444"/>
+                                <stop offset="55%" stop-color="#b91c1c"/>
+                                <stop offset="100%" stop-color="#7f1d1d"/>
+                            </radialGradient>
+                            <!-- 聖誕帽漸層 -->
+                            <linearGradient id="hatRed" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#dc2626"/>
+                                <stop offset="100%" stop-color="#991b1b"/>
+                            </linearGradient>
+                            <!-- 金色緞帶漸層 -->
+                            <linearGradient id="goldRibbon" x1="0%" y1="0%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#d97706"/>
+                                <stop offset="50%" stop-color="#fef08a"/>
+                                <stop offset="100%" stop-color="#d97706"/>
+                            </linearGradient>
+                        </defs>
+
+                        <!-- 地面雪堆陰影 -->
+                        <ellipse cx="180" cy="322" rx="135" ry="16" fill="rgba(0, 0, 0, 0.35)"/>
+
+                        <!-- 聖誕老人主體群組 (左側/後方微笑陪伴並扶著袋子) -->
+                        <g id="santaCharacter" class="santa-idle">
+                            <!-- 聖誕老人身體 -->
+                            <path d="M 55 295 C 55 210, 175 210, 175 295 Z" fill="url(#hatRed)" stroke="#7f1d1d" stroke-width="2"/>
+                            <!-- 衣服白色毛邊與黑腰帶 -->
+                            <rect x="108" y="218" width="14" height="77" fill="#ffffff" rx="4"/>
+                            <path d="M 62 262 Q 115 270 168 262 L 165 276 Q 115 284 65 276 Z" fill="#1f2937"/>
+                            <rect x="103" y="259" width="24" height="20" rx="4" fill="none" stroke="#fbbf24" stroke-width="4"/>
+
+                            <!-- 聖誕老人頭部 -->
+                            <circle cx="115" cy="155" r="44" fill="#fed7aa"/>
+                            <!-- 腮紅 -->
+                            <ellipse cx="92" cy="162" rx="8" ry="5" fill="#fb7185" opacity="0.65"/>
+                            <ellipse cx="138" cy="162" rx="8" ry="5" fill="#fb7185" opacity="0.65"/>
+                            <!-- 微笑眼睛 -->
+                            <path d="M 94 146 Q 101 138 108 146" fill="none" stroke="#1f2937" stroke-width="3.5" stroke-linecap="round"/>
+                            <path d="M 122 146 Q 129 138 136 146" fill="none" stroke="#1f2937" stroke-width="3.5" stroke-linecap="round"/>
+                            <!-- 紅鼻子 -->
+                            <circle cx="115" cy="158" r="7.5" fill="#ef4444"/>
+                            <circle cx="113" cy="156" r="2.5" fill="#fecaca"/>
+
+                            <!-- 蓬鬆大白鬍子 -->
+                            <path d="M 70 162 C 62 195, 85 232, 115 236 C 145 232, 168 195, 160 162 C 148 175, 130 175, 115 170 C 100 175, 82 175, 70 162 Z" fill="#ffffff" stroke="#e5e7eb" stroke-width="1.5"/>
+                            <!-- 八字鬍 -->
+                            <path d="M 115 167 C 102 162, 85 168, 84 178 C 96 180, 108 176, 115 171 C 122 176, 134 180, 146 178 C 145 168, 128 162, 115 167 Z" fill="#f9fafb" stroke="#d1d5db" stroke-width="1"/>
+
+                            <!-- 聖誕帽 -->
+                            <path d="M 70 132 C 75 75, 145 65, 175 112 C 155 115, 142 122, 138 132 Z" fill="url(#hatRed)"/>
+                            <!-- 帽子白色毛絨邊 -->
+                            <rect x="65" y="122" width="98" height="20" rx="10" fill="#ffffff" stroke="#e5e7eb" stroke-width="1.5"/>
+                            <!-- 帽子末端白毛球 -->
+                            <circle cx="178" cy="115" r="13" fill="#ffffff" stroke="#e5e7eb" stroke-width="1.5"/>
+
+                            <!-- 聖誕老人左手（扶在禮物袋左側） -->
+                            <path d="M 150 225 Q 178 215 190 228" fill="none" stroke="#dc2626" stroke-width="18" stroke-linecap="round"/>
+                            <circle cx="192" cy="228" r="11" fill="#15803d" stroke="#fbbf24" stroke-width="2"/>
+                        </g>
+
+                        <!-- 神奇大紅絲絨禮物袋 (右側/前方核心目標) -->
+                        <g id="santaGiftBag">
+                            <!-- 袋口荷葉皺褶 -->
+                            <path d="M 192 145 C 185 118, 205 108, 218 122 C 228 106, 246 106, 256 122 C 269 108, 289 118, 282 145 Z" fill="#dc2626" stroke="#991b1b" stroke-width="2"/>
+                            <!-- 袋內深色開口 (目標座標定位點) -->
+                            <ellipse id="bagOpeningTarget" cx="237" cy="142" rx="36" ry="11" fill="#450a0a" stroke="#fbbf24" stroke-width="2"/>
+
+                            <!-- 飽滿的禮物袋袋身 -->
+                            <path d="M 195 152 C 152 195, 148 288, 195 312 C 222 324, 258 324, 285 312 C 332 288, 326 195, 279 152 Z"
+                                  fill="url(#bagVelvet)" stroke="#fbbf24" stroke-width="2.5"/>
+
+                            <!-- 袋口金色束繩與蝴蝶結 -->
+                            <path d="M 191 150 Q 237 162 283 150" fill="none" stroke="url(#goldRibbon)" stroke-width="7" stroke-linecap="round"/>
+                            <!-- 金色蝴蝶結 -->
+                            <path d="M 237 155 C 218 140, 212 165, 237 157 C 262 165, 256 140, 237 155 Z" fill="#fef08a" stroke="#d97706" stroke-width="1.5"/>
+                            <path d="M 235 157 L 222 182 M 239 157 L 252 182" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>
+
+                            <!-- 袋身金色雪花刺繡裝飾 -->
+                            <g transform="translate(238, 238)" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round" opacity="0.88">
+                                <line x1="0" y1="-26" x2="0" y2="26"/>
+                                <line x1="-22.5" y1="-13" x2="22.5" y2="13"/>
+                                <line x1="-22.5" y1="13" x2="22.5" y2="-13"/>
+                                <circle cx="0" cy="0" r="6" fill="none"/>
+                                <path d="M -5 -19 L 0 -14 L 5 -19 M -5 19 L 0 14 L 5 19" fill="none"/>
+                                <path d="M -19 -5 L -14 0 L -19 5 M 19 -5 L 14 0 L 19 5" fill="none"/>
+                            </g>
+
+                            <!-- 聖誕老人右手（抱住禮物袋右側） -->
+                            <circle cx="296" cy="224" r="12" fill="#15803d" stroke="#fbbf24" stroke-width="2"/>
+                        </g>
+                    </svg>
+                </div>
+
+                <!-- 抽獎開獎結果覆蓋展示區 (抽中時彈出金色絲絨布條) -->
+                <div id="winnerOverlay" class="hidden absolute inset-0 bg-black/75 backdrop-blur-sm rounded-xl z-30 flex flex-col items-center justify-center p-4 animate-fade-in">
+                    <div class="text-center mb-3">
+                        <span id="winnerPrizeTitle" class="inline-block px-4 py-1 rounded-full bg-amber-400 text-red-950 font-black text-sm sm:text-base shadow-md mb-1">
+                            🎄 聖誕驚喜大獎
+                        </span>
+                        <h3 class="text-xl sm:text-2xl font-black text-amber-200 drop-shadow">🎉 恭喜幸運得獎者 🎉</h3>
+                    </div>
+
+                    <!-- 得獎布條清單容器 -->
+                    <div id="winnerRibbonsContainer" class="w-full max-h-60 overflow-y-auto px-4 py-2 flex flex-col items-center gap-3">
+                        <!-- 動態產生得獎金色鑲邊布條 -->
+                    </div>
+
+                    <button onclick="closeWinnerOverlay()"
+                        class="mt-4 px-6 py-2.5 rounded-full bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 border-2 border-amber-300 text-white font-bold text-sm shadow-lg transition">
+                        ✨ 收下祝福，繼續抽籤
+                    </button>
+                </div>
+            </div>
+
+            <!-- 底部大型開獎按鈕 -->
+            <button id="drawBtn" onclick="startLuckyDraw()"
+                class="w-full py-4 px-6 rounded-2xl btn-gold-glow border-2 border-yellow-200 text-red-950 font-black text-xl tracking-wider flex items-center justify-center gap-3 z-10 cursor-pointer">
+                <span class="text-2xl">🎅</span>
+                <span id="drawBtnText">開始甩袋抽籤！</span>
+                <span class="text-2xl">✨</span>
+            </button>
+        </section>
+
+        <!-- 右側面板：袋內名單池與中獎紀錄 (3 欄) -->
+        <section class="lg:col-span-3 flex flex-col gap-5">
+            <!-- 目前袋內名單池 -->
+            <div class="xmas-card rounded-2xl p-4 flex flex-col max-h-[300px]">
+                <div class="flex items-center justify-between border-b border-amber-400/25 pb-2.5 mb-2.5">
+                    <h2 class="text-base font-bold text-amber-300 flex items-center gap-1.5">
+                        <span>🎒</span> 袋內名單 (<span id="poolCountSide">0</span>)
+                    </h2>
+                    <button onclick="clearPool()" class="text-xs text-red-300 hover:text-red-200 px-2 py-0.5 rounded bg-red-950/60 border border-red-400/30 transition">
+                        清空袋子
+                    </button>
+                </div>
+                <div id="poolListContainer" class="flex-1 overflow-y-auto space-y-1.5 pr-1 text-sm">
+                    <p class="text-center text-emerald-200/50 py-8 text-xs">禮物袋目前空空的，快從左側掃描或匯入名單吧！</p>
+                </div>
+            </div>
+
+            <!-- 已中獎名單紀錄 -->
+            <div class="xmas-card rounded-2xl p-4 flex flex-col max-h-[300px]">
+                <div class="flex items-center justify-between border-b border-amber-400/25 pb-2.5 mb-2.5">
+                    <h2 class="text-base font-bold text-amber-300 flex items-center gap-1.5">
+                        <span>🏅</span> 中獎名單 (<span id="winnerCountSide">0</span>)
+                    </h2>
+                    <button onclick="copyWinnersToClipboard()" class="text-xs text-amber-200 hover:text-white px-2.5 py-1 rounded bg-amber-600/40 hover:bg-amber-600/70 border border-amber-400/40 transition flex items-center gap-1">
+                        <span>📋</span> 複製結果
+                    </button>
+                </div>
+                <div id="winnersListContainer" class="flex-1 overflow-y-auto space-y-2 pr-1 text-sm">
+                    <p class="text-center text-emerald-200/50 py-8 text-xs">尚未抽出任何幸運兒 🎄</p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 隱藏的圖片前處理 Canvas (用於灰階與高對比抗光影處理) -->
+    <canvas id="preprocessCanvas" class="hidden"></canvas>
+
+    <script>
+        // ==========================================
+        // 1. 全域狀態與本地資料庫 (localStorage) 管理
+        // ==========================================
+        const STORAGE_KEY_POOL = 'xmas_lucky_draw_pool_v1';
+        const STORAGE_KEY_WINNERS = 'xmas_lucky_draw_winners_v1';
+
+        let namePool = [];      // 禮物袋內名單陣列
+        let winnersHistory = []; // 中獎歷史紀錄 [{ name, prize, time }]
+        let soundEnabled = true;
+        let isAnimating = false;
+
+        // 初始化載入資料
+        window.addEventListener('DOMContentLoaded', () => {
+            loadFromStorage();
+            renderPoolList();
+            renderWinnersList();
+            initSnowCanvas();
+            setupDragAndDrop();
+        });
+
+        function loadFromStorage() {
+            try {
+                const savedPool = localStorage.getItem(STORAGE_KEY_POOL);
+                const savedWinners = localStorage.getItem(STORAGE_KEY_WINNERS);
+                if (savedPool) namePool = JSON.parse(savedPool);
+                if (savedWinners) winnersHistory = JSON.parse(savedWinners);
+            } catch (e) {
+                console.warn('讀取本地資料庫失敗:', e);
+            }
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_POOL, JSON.stringify(namePool));
+                localStorage.setItem(STORAGE_KEY_WINNERS, JSON.stringify(winnersHistory));
+            } catch (e) {
+                console.warn('儲存本地資料庫失敗:', e);
+            }
+        }
+
+        // ==========================================
+        // 2. Web Audio API 聖誕鈴鐺與慶祝音效合成器
+        // ==========================================
+        let audioCtx = null;
+        function getAudioContext() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundIcon').textContent = soundEnabled ? '🔔' : '🔕';
+            document.getElementById('soundText').textContent = soundEnabled ? '音效：開啟' : '音效：靜音';
+            if (soundEnabled) playBellChime(880, 0.15);
+        }
+
+        // 清脆聖誕鈴鐺聲 (布條飛入 / 甩袋子)
+        function playBellChime(freq = 1046.5, duration = 0.25) {
+            if (!soundEnabled) return;
+            try {
+                const ctx = getAudioContext();
+                const now = ctx.currentTime;
+                // 雙頻泛音模擬金屬雪橇鈴鐺
+                [freq, freq * 1.5, freq * 2.02].forEach((f, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = idx === 0 ? 'sine' : 'triangle';
+                    osc.frequency.setValueAtTime(f, now);
+                    osc.frequency.exponentialRampToValueAtTime(f * 1.01, now + duration);
+
+                    gain.gain.setValueAtTime(0.12 / (idx + 1), now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + duration);
+                });
+            } catch (e) {}
+        }
+
+        // 開獎勝利和弦 (Jingle Bells 歡樂結尾音)
+        function playWinFanfare() {
+            if (!soundEnabled) return;
+            const notes = [
+                { f: 523.25, t: 0, d: 0.15 },    // C5
+                { f: 659.25, t: 0.12, d: 0.15 }, // E5
+                { f: 783.99, t: 0.24, d: 0.15 }, // G5
+                { f: 1046.50, t: 0.36, d: 0.55 } // C6
+            ];
+            notes.forEach(n => {
+                setTimeout(() => playBellChime(n.f, n.d), n.t * 1000);
+            });
+        }
+
+        // ==========================================
+        // 3. 提示訊息框 (取代 alert)
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-emerald-900/95 border-amber-400 text-amber-100',
+                success: 'bg-amber-500/95 border-white text-red-950 font-bold',
+                error: 'bg-red-800/95 border-amber-300 text-white'
+            };
+            toast.className = `px-4 py-2.5 rounded-full border-2 shadow-2xl text-sm flex items-center gap-2 transition-all duration-300 transform translate-y-0 opacity-100 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${type === 'error' ? '⚠️' : type === 'success' ? '🎉' : '🎄'}</span><span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-12px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // ==========================================
+        // 4. 圖片抗光影前處理 & Gemini AI 視覺辨識
+        // ==========================================
+        function setupDragAndDrop() {
+            const dropZone = document.getElementById('dropZone');
+            ['dragenter', 'dragover'].forEach(evt => {
+                dropZone.addEventListener(evt, e => {
+                    e.preventDefault();
+                    dropZone.classList.add('border-amber-300', 'bg-emerald-900/40');
+                });
+            });
+            ['dragleave', 'drop'].forEach(evt => {
+                dropZone.addEventListener(evt, e => {
+                    e.preventDefault();
+                    dropZone.classList.remove('border-amber-300', 'bg-emerald-900/40');
+                });
+            });
+            dropZone.addEventListener('drop', e => {
+                const file = e.dataTransfer.files?.[0];
+                if (file && file.type.startsWith('image/')) {
+                    processUploadedImageFile(file);
+                } else {
+                    showToast('請拖曳有效的圖片檔案（JPG / PNG）', 'error');
+                }
+            });
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files?.[0];
+            if (file) processUploadedImageFile(file);
+            event.target.value = '';
+        }
+
+        // 圖片前處理（抗陰影高對比濾鏡）並呼叫 Gemini API 掃描
+        async function processUploadedImageFile(file) {
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                const rawDataUrl = e.target.result;
+                showScanningUI(rawDataUrl, '正在進行抗光影高對比增強...');
+
+                try {
+                    // 進行 Canvas 灰階與對比度強化（改善紙張陰影與反光）
+                    const processedBase64 = await enhanceImageForOCR(rawDataUrl);
+                    document.getElementById('previewImage').src = `data:image/jpeg;base64,${processedBase64}`;
+                    document.getElementById('scanStatusText').textContent = 'AI 視覺辨識中，正在提取人名...';
+
+                    // 呼叫 Gemini 2.5 Flash 多模態視覺辨識
+                    const extractedNames = await extractNamesWithGemini(processedBase64);
+
+                    hideScanningUI();
+                    if (extractedNames && extractedNames.length > 0) {
+                        appendNamesToStaging(extractedNames);
+                        playBellChime(1174.66, 0.3);
+                        showToast(`掃描完成！成功辨識出 ${extractedNames.length} 個名字，請在下方校對區確認`, 'success');
+                    } else {
+                        showToast('未在圖片中偵測到明確人名，請換張清晰照片或手動輸入', 'error');
+                    }
+                } catch (err) {
+                    console.error('掃描辨識錯誤:', err);
+                    hideScanningUI();
+                    showToast('AI 掃描連線異常，請檢查網路或直接在下方輸入名單', 'error');
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Canvas 影像增強：消除光影不均、轉高對比灰階
+        function enhanceImageForOCR(dataUrl) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.getElementById('preprocessCanvas');
+                    const ctx = canvas.getContext('2d');
+                    // 限制最大解析度以加速傳輸並保持文字清晰
+                    const maxDim = 1400;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        const ratio = Math.min(maxDim / w, maxDim / h);
+                        w = Math.round(w * ratio);
+                        h = Math.round(h * ratio);
+                    }
+                    canvas.width = w;
+                    canvas.height = h;
+                    ctx.drawImage(img, 0, 0, w, h);
+
+                    const applyEnhance = document.getElementById('enhanceContrastToggle').checked;
+                    if (applyEnhance) {
+                        const imageData = ctx.getImageData(0, 0, w, h);
+                        const data = imageData.data;
+                        const contrast = 1.45; // 提高對比濾除淡陰影
+                        const intercept = 128 * (1 - contrast);
+
+                        for (let i = 0; i < data.length; i += 4) {
+                            // 轉灰階亮度
+                            const gray = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+                            // 套用對比度拉伸
+                            let val = gray * contrast + intercept;
+                            val = Math.max(0, Math.min(255, val));
+                            data[i] = data[i + 1] = data[i + 2] = val;
+                        }
+                        ctx.putImageData(imageData, 0, 0);
+                    }
+
+                    const base64 = canvas.toDataURL('image/jpeg', 0.88).split(',')[1];
+                    resolve(base64);
+                };
+                img.src = dataUrl;
+            });
+        }
+
+        // 呼叫 Gemini API (gemini-2.5-flash) 提取人名陣列
+        async function extractNamesWithGemini(base64Image) {
+            const apiKey = ""; // 執行環境自動注入
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+
+            const prompt = `你是一個精準的名單掃描助手。請仔細辨識這張圖片中的所有「人名 / 參與者姓名 / 暱稱」。
+規則：
+1. 忽略表格標題（如「姓名」、「編號」、「簽到表」、「部門」）、序號（1, 2, 3...）、日期或純數字雜訊。
+2. 即使圖片有陰影、反光、傾斜或手寫字跡，請根據上下文推斷最合理的人名。
+3. 只回傳純粹的人名陣列。`;
+
+            const payload = {
+                contents: [{
+                    role: "user",
+                    parts: [
+                        { text: prompt },
+                        {
+                            inlineData: {
+                                mimeType: "image/jpeg",
+                                data: base64Image
+                            }
+                        }
+                    ]
+                }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "ARRAY",
+                        items: { type: "STRING" }
+                    }
+                }
+            };
+
+            // 指數退避重試機制
+            const delays = [1000, 2000, 4000];
+            for (let attempt = 0; attempt <= delays.length; attempt++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const result = await response.json();
+                    const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (text) {
+                        const names = JSON.parse(text);
+                        return names.map(n => n.trim()).filter(n => n.length > 0);
+                    }
+                    return [];
+                } catch (err) {
+                    if (attempt === delays.length) throw err;
+                    await new Promise(r => setTimeout(r, delays[attempt]));
+                }
+            }
+            return [];
+        }
+
+        // 離線/一鍵體驗範例圖片掃描（產生一張帶陰影的名單圖片並展示掃描動畫）
+        async function runDemoScan() {
+            if (isAnimating) return;
+            // 用 Canvas 畫一張模擬帶有紙張折痕陰影的聖誕派對簽到表
+            const demoCanvas = document.createElement('canvas');
+            demoCanvas.width = 420;
+            demoCanvas.height = 280;
+            const ctx = demoCanvas.getContext('2d');
+
+            // 模擬帶光影漸層的紙張背景
+            const grad = ctx.createLinearGradient(0, 0, 420, 280);
+            grad.addColorStop(0, '#f8fafc');
+            grad.addColorStop(0.55, '#cbd5e1'); // 模擬陰影區
+            grad.addColorStop(1, '#94a3b8');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 420, 280);
+
+            // 表格線條與文字
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(20, 20, 380, 240);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 20px sans-serif';
+            ctx.fillText('🎄 2026 耶誕交換禮物簽到表', 45, 52);
+
+            const demoNames = ['陳雅婷', '林俊傑', '張家豪', '黃詩涵', '王冠宇', '李佳穎', '吳宗憲', '蔡依林'];
+            ctx.font = '18px sans-serif';
+            demoNames.forEach((name, i) => {
+                const col = i % 2;
+                const row = Math.floor(i / 2);
+                const x = 45 + col * 185;
+                const y = 95 + row * 42;
+                ctx.fillText(`0${i + 1}.  ${name}`, x, y);
+            });
+
+            const demoDataUrl = demoCanvas.toDataURL('image/jpeg', 0.9);
+            showScanningUI(demoDataUrl, '正在增強對比度與濾除紙張陰影...');
+
+            await new Promise(r => setTimeout(r, 900));
+            const enhancedBase64 = await enhanceImageForOCR(demoDataUrl);
+            document.getElementById('previewImage').src = `data:image/jpeg;base64,${enhancedBase64}`;
+            document.getElementById('scanStatusText').textContent = '雷射掃描提取人名中...';
+
+            await new Promise(r => setTimeout(r, 900));
+            hideScanningUI();
+            appendNamesToStaging(demoNames);
+            playBellChime(1318.5, 0.3);
+            showToast('範例圖片掃描成功！已濾除陰影並提取 8 位名單', 'success');
+        }
+
+        function showScanningUI(imgSrc, statusText) {
+            document.getElementById('uploadPlaceholder').classList.add('hidden');
+            document.getElementById('previewWrapper').classList.remove('hidden');
+            document.getElementById('previewImage').src = imgSrc;
+            document.getElementById('scannerLaser').classList.remove('hidden');
+            document.getElementById('scanStatusOverlay').classList.remove('hidden');
+            document.getElementById('scanStatusText').textContent = statusText;
+        }
+
+        function hideScanningUI() {
+            document.getElementById('scannerLaser').classList.add('hidden');
+            document.getElementById('scanStatusOverlay').classList.add('hidden');
+        }
+
+        function appendNamesToStaging(names) {
+            const textarea = document.getElementById('stagingTextarea');
+            const current = textarea.value.trim();
+            const combined = current ? `${current}\n${names.join('\n')}` : names.join('\n');
+            textarea.value = combined;
+        }
+
+        // ==========================================
+        // 5. 「布條飛入聖誕袋」動畫與匯入資料庫
+        // ==========================================
+        async function importNamesWithAnimation() {
+            if (isAnimating) return;
+            const textarea = document.getElementById('stagingTextarea');
+            const rawLines = textarea.value
+                .split(/[\n,，、\t]+/)
+                .map(s => s.trim())
+                .filter(s => s.length > 0);
+
+            if (rawLines.length === 0) {
+                showToast('請先掃描圖片或在名單校對區輸入名字喔！', 'error');
+                return;
+            }
+
+            isAnimating = true;
+            const importBtn = document.getElementById('importBtn');
+            importBtn.disabled = true;
+            importBtn.classList.add('opacity-60');
+
+            // 取得起點（文字框位置）與終點（聖誕禮物袋開口座標）
+            const startRect = textarea.getBoundingClientRect();
+            const bagOpening = document.getElementById('bagOpeningTarget');
+            const bagRect = bagOpening.getBoundingClientRect();
+            const targetX = bagRect.left + bagRect.width / 2;
+            const targetY = bagRect.top + bagRect.height / 2;
+
+            // 清空輸入框並準備依序發射布條
+            textarea.value = '';
+            const maxVisualRibbons = Math.min(rawLines.length, 25); // 最多同時播放 25 條視覺布條，其餘批次加入以維持流暢
+            const stepDelay = Math.max(60, Math.min(160, 1800 / maxVisualRibbons));
+
+            for (let i = 0; i < rawLines.length; i++) {
+                const name = rawLines[i];
+                namePool.push(name);
+
+                if (i < maxVisualRibbons) {
+                    launchRibbonToBag(name, startRect, targetX, targetY, i);
+                    await new Promise(r => setTimeout(r, stepDelay));
+                }
+            }
+
+            // 等待最後一條布條飛入完成
+            await new Promise(r => setTimeout(r, 750));
+            saveToStorage();
+            renderPoolList();
+
+            isAnimating = false;
+            importBtn.disabled = false;
+            importBtn.classList.remove('opacity-60');
+            showToast(`已成功將 ${rawLines.length} 張名牌布條塞進聖誕老人的禮物袋！`, 'success');
+        }
+
+        function launchRibbonToBag(name, startRect, targetX, targetY, index) {
+            const ribbon = document.createElement('div');
+            const isRed = index % 2 === 0;
+            ribbon.className = 'flying-ribbon';
+            ribbon.style.background = isRed
+                ? 'linear-gradient(135deg, #dc2626, #991b1b)'
+                : 'linear-gradient(135deg, #059669, #065f46)';
+            ribbon.textContent = `🎀 ${name}`;
+
+            // 起點隨機散布在輸入框範圍內
+            const startX = startRect.left + 40 + (Math.random() * (startRect.width - 120));
+            const startY = startRect.top + 30 + (Math.random() * (startRect.height - 60));
+
+            ribbon.style.left = `${startX}px`;
+            ribbon.style.top = `${startY}px`;
+            ribbon.style.transform = 'scale(1) rotate(0deg)';
+            document.body.appendChild(ribbon);
+
+            // 強制重繪後觸發飛向袋口的動畫
+            requestAnimationFrame(() => {
+                const deltaX = targetX - startX - 40;
+                const deltaY = targetY - startY - 15;
+                const rot = (Math.random() - 0.5) * 90;
+                ribbon.style.transform = `translate(${deltaX}px, ${deltaY}px) scale(0.25) rotate(${rot}deg)`;
+                ribbon.style.opacity = '0.2';
+            });
+
+            // 抵達袋口時觸發聖誕老人點頭、袋子膨脹與鈴鐺聲
+            setTimeout(() => {
+                ribbon.remove();
+                triggerBagReceiveReaction();
+                renderPoolList(); // 即時更新袋上人數
+            }, 720);
+        }
+
+        function triggerBagReceiveReaction() {
+            const santa = document.getElementById('santaCharacter');
+            const bag = document.getElementById('santaGiftBag');
+
+            santa.classList.remove('santa-nod');
+            bag.classList.remove('bag-receive');
+            void santa.offsetWidth; // 觸發 reflow 重新播放動畫
+            santa.classList.add('santa-nod');
+            bag.classList.add('bag-receive');
+
+            // 隨機音高清脆鈴鐺聲
+            const bellNotes = [1046.5, 1174.66, 1318.51, 1567.98];
+            const randomFreq = bellNotes[Math.floor(Math.random() * bellNotes.length)];
+            playBellChime(randomFreq, 0.22);
+        }
+
+        // ==========================================
+        // 6. 「聖誕老人甩袋子 & 抽出得獎布條」抽籤核心
+        // ==========================================
+        async function startLuckyDraw() {
+            if (isAnimating) return;
+
+            if (namePool.length === 0) {
+                showToast('禮物袋裡沒有名單！請先從左側匯入名單喔 🎅', 'error');
+                return;
+            }
+
+            let drawCount = parseInt(document.getElementById('drawCountInput').value, 10) || 1;
+            drawCount = Math.max(1, Math.min(drawCount, namePool.length));
+            document.getElementById('drawCountInput').value = drawCount;
+
+            const replaceAfterDraw = document.getElementById('replaceAfterDraw').checked;
+            const prizeName = document.getElementById('prizeNameInput').value.trim() || '🎄 聖誕驚喜大獎';
+
+            isAnimating = true;
+            const drawBtn = document.getElementById('drawBtn');
+            const drawBtnText = document.getElementById('drawBtnText');
+            const stageHint = document.getElementById('stageStatusHint');
+            drawBtn.disabled = true;
+            drawBtnText.textContent = '聖誕老人努力甩袋子中...';
+            stageHint.textContent = '搖晃洗牌中 🎲';
+
+            // 關閉舊的中獎視窗
+            document.getElementById('winnerOverlay').classList.add('hidden');
+
+            // 啟動聖誕老人歡呼與禮物袋劇烈搖晃動畫
+            const santa = document.getElementById('santaCharacter');
+            const bag = document.getElementById('santaGiftBag');
+            santa.classList.remove('santa-idle');
+            santa.classList.add('santa-cheering');
+            bag.classList.add('bag-shaking');
+
+            // 甩袋子期間播放連續搖鈴與金色星塵噴發
+            const shakeInterval = setInterval(() => {
+                playBellChime(987.77 + Math.random() * 400, 0.14);
+                spawnBagSparkles();
+            }, 220);
+
+            // 甩袋子持續 2.2 秒製造緊張刺激感
+            await new Promise(r => setTimeout(r, 2200));
+
+            clearInterval(shakeInterval);
+            santa.classList.remove('santa-cheering');
+            santa.classList.add('santa-idle');
+            bag.classList.remove('bag-shaking');
+
+            // 使用密碼學等級隨機數 (crypto.getRandomValues) 抽出幸運得主
+            const winners = [];
+            for (let i = 0; i < drawCount; i++) {
+                if (namePool.length === 0) break;
+                const randomBuffer = new Uint32Array(1);
+                window.crypto.getRandomValues(randomBuffer);
+                const idx = randomBuffer[0] % namePool.length;
+                const pickedName = namePool[idx];
+                winners.push(pickedName);
+
+                if (!replaceAfterDraw) {
+                    namePool.splice(idx, 1);
+                }
+
+                winnersHistory.unshift({
+                    name: pickedName,
+                    prize: prizeName,
+                    time: new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' })
+                });
+            }
+
+            saveToStorage();
+            renderPoolList();
+            renderWinnersList();
+
+            // 播放勝利音效與全螢幕彩帶慶祝
+            playWinFanfare();
+            triggerConfettiCelebration();
+
+            // 彈出金色鑲邊絲絨得獎布條
+            displayWinnerRibbons(winners, prizeName);
+
+            drawBtn.disabled = false;
+            drawBtnText.textContent = '再次甩袋抽籤！';
+            stageHint.textContent = '開獎完成 🎉';
+            isAnimating = false;
+        }
+
+        function displayWinnerRibbons(winners, prizeName) {
+            const overlay = document.getElementById('winnerOverlay');
+            const titleEl = document.getElementById('winnerPrizeTitle');
+            const container = document.getElementById('winnerRibbonsContainer');
+
+            titleEl.textContent = prizeName;
+            container.innerHTML = '';
+
+            winners.forEach((name, index) => {
+                const card = document.createElement('div');
+                card.className = 'winner-ribbon-card w-4/5 max-w-xs py-3 px-6 rounded-xl text-center';
+                card.style.animationDelay = `${index * 0.15}s`;
+                card.innerHTML = `
+                    <div class="text-xs text-amber-200 font-bold tracking-widest mb-0.5">✨ LUCKY WINNER ✨</div>
+                    <div class="text-2xl sm:text-3xl font-black text-white tracking-wider drop-shadow">${escapeHtml(name)}</div>
+                `;
+                container.appendChild(card);
+            });
+
+            overlay.classList.remove('hidden');
+        }
+
+        function closeWinnerOverlay() {
+            document.getElementById('winnerOverlay').classList.add('hidden');
+        }
+
+        // 甩袋子時從袋口噴出金色星塵粒子
+        function spawnBagSparkles() {
+            const bagOpening = document.getElementById('bagOpeningTarget');
+            const rect = bagOpening.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+
+            for (let i = 0; i < 6; i++) {
+                const star = document.createElement('div');
+                star.textContent = ['✨', '⭐', '❄️'][i % 3];
+                star.style.position = 'fixed';
+                star.style.left = `${cx}px`;
+                star.style.top = `${cy}px`;
+                star.style.fontSize = `${12 + Math.random() * 10}px`;
+                star.style.pointerEvents = 'none';
+                star.style.zIndex = '45';
+                star.style.transition = 'all 0.6s ease-out';
+                document.body.appendChild(star);
+
+                requestAnimationFrame(() => {
+                    const dx = (Math.random() - 0.5) * 160;
+                    const dy = -40 - Math.random() * 100;
+                    star.style.transform = `translate(${dx}px, ${dy}px) scale(0.3)`;
+                    star.style.opacity = '0';
+                });
+
+                setTimeout(() => star.remove(), 620);
+            }
+        }
+
+        // ==========================================
+        // 7. 名單列表與中獎紀錄渲染與管理
+        // ==========================================
+        function renderPoolList() {
+            const count = namePool.length;
+            document.getElementById('poolCountDisplay').textContent = count;
+            document.getElementById('poolCountSide').textContent = count;
+
+            const container = document.getElementById('poolListContainer');
+            if (count === 0) {
+                container.innerHTML = `<p class="text-center text-emerald-200/50 py-8 text-xs">禮物袋目前空空的，快從左側掃描或匯入名單吧！</p>`;
+                return;
+            }
+
+            container.innerHTML = namePool.map((name, idx) => `
+                <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-black/30 border border-amber-400/15 hover:border-amber-400/40 transition group">
+                    <div class="flex items-center gap-2 truncate">
+                        <span class="text-xs text-amber-400/70 font-mono w-5">${idx + 1}.</span>
+                        <span class="font-medium text-amber-50 truncate">${escapeHtml(name)}</span>
+                    </div>
+                    <button onclick="removeSingleFromPool(${idx})" title="移出袋子"
+                        class="text-xs text-red-400 opacity-60 group-hover:opacity-100 hover:text-red-200 px-1.5">✕</button>
+                </div>
+            `).join('');
+        }
+
+        function removeSingleFromPool(index) {
+            namePool.splice(index, 1);
+            saveToStorage();
+            renderPoolList();
+        }
+
+        function clearPool() {
+            if (namePool.length === 0) return;
+            namePool = [];
+            saveToStorage();
+            renderPoolList();
+            showToast('已清空禮物袋內所有名單', 'info');
+        }
+
+        function renderWinnersList() {
+            document.getElementById('winnerCountSide').textContent = winnersHistory.length;
+            const container = document.getElementById('winnersListContainer');
+
+            if (winnersHistory.length === 0) {
+                container.innerHTML = `<p class="text-center text-emerald-200/50 py-8 text-xs">尚未抽出任何幸運兒 🎄</p>`;
+                return;
+            }
+
+            container.innerHTML = winnersHistory.map((item, idx) => `
+                <div class="p-2.5 rounded-xl bg-gradient-to-r from-red-950/80 to-emerald-950/80 border border-amber-400/35 flex items-center justify-between gap-2">
+                    <div class="truncate">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xs px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 font-bold truncate max-w-[130px]">
+                                ${escapeHtml(item.prize)}
+                            </span>
+                            <span class="text-[11px] text-emerald-300/60">${item.time}</span>
+                        </div>
+                        <div class="font-bold text-base text-white mt-1 truncate">🎁 ${escapeHtml(item.name)}</div>
+                    </div>
+                    <span class="text-xs font-mono text-amber-400/60">#${winnersHistory.length - idx}</span>
+                </div>
+            `).join('');
+        }
+
+        function copyWinnersToClipboard() {
+            if (winnersHistory.length === 0) {
+                showToast('目前還沒有中獎名單可以複製喔！', 'error');
+                return;
+            }
+            const text = winnersHistory
+                .map((w, i) => `${i + 1}. [${w.prize}] ${w.name} (${w.time})`)
+                .join('\n');
+
+            const tempInput = document.createElement('textarea');
+            tempInput.value = `🎄 聖誕老人神奇禮物袋抽籤結果 🎄\n${text}`;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            tempInput.remove();
+            showToast('已將完整中獎名單複製到剪貼簿！', 'success');
+        }
+
+        function resetAllData() {
+            namePool = [];
+            winnersHistory = [];
+            saveToStorage();
+            renderPoolList();
+            renderWinnersList();
+            closeWinnerOverlay();
+            document.getElementById('stagingTextarea').value = '';
+            document.getElementById('uploadPlaceholder').classList.remove('hidden');
+            document.getElementById('previewWrapper').classList.add('hidden');
+            showToast('已重置所有袋內名單與中獎紀錄', 'info');
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        // ==========================================
+        // 8. 背景雪花飄落 & 開獎彩帶 Canvas 特效
+        // ==========================================
+        function initSnowCanvas() {
+            const canvas = document.getElementById('snowCanvas');
+            const ctx = canvas.getContext('2d');
+            let width = canvas.width = window.innerWidth;
+            let height = canvas.height = window.innerHeight;
+
+            window.addEventListener('resize', () => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            });
+
+            const flakes = Array.from({ length: 75 }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                r: 1.5 + Math.random() * 3.5,
+                speedY: 0.6 + Math.random() * 1.4,
+                drift: (Math.random() - 0.5) * 0.6,
+                opacity: 0.3 + Math.random() * 0.6
+            }));
+
+            function animateSnow() {
+                ctx.clearRect(0, 0, width, height);
+                flakes.forEach(f => {
+                    f.y += f.speedY;
+                    f.x += f.drift + Math.sin(f.y * 0.01) * 0.3;
+                    if (f.y > height) { f.y = -5; f.x = Math.random() * width; }
+                    if (f.x > width) f.x = 0;
+                    if (f.x < 0) f.x = width;
+
+                    ctx.beginPath();
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+                    ctx.fill();
+                });
+                requestAnimationFrame(animateSnow);
+            }
+            animateSnow();
+        }
+
+        function triggerConfettiCelebration() {
+            const canvas = document.getElementById('confettiCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const colors = ['#fbbf24', '#ef4444', '#10b981', '#fef08a', '#ffffff'];
+            const particles = Array.from({ length: 130 }, () => ({
+                x: canvas.width / 2 + (Math.random() - 0.5) * 160,
+                y: canvas.height / 2,
+                vx: (Math.random() - 0.5) * 18,
+                vy: -8 - Math.random() * 14,
+                size: 6 + Math.random() * 7,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                rot: Math.random() * 360,
+                vRot: (Math.random() - 0.5) * 12
+            }));
+
+            let frame = 0;
+            function renderConfetti() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.45; // 重力
+                    p.vx *= 0.98;
+                    p.rot += p.vRot;
+
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.rot * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                    ctx.restore();
+                });
+
+                frame++;
+                if (frame < 130) {
+                    requestAnimationFrame(renderConfetti);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+            renderConfetti();
+        }
+    </script>
+</body>
+</html>

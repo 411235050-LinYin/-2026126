@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎄 耶誕奇蹟雙池交換禮物抽籤袋</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Tesseract.js 離線 OCR 引擎 -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <!-- 引入 Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* 耶誕背景漸層 - 支援天使好禮物(暖紅金)與地獄壞禮物(暗紫紅)切換 */
+        .bg-angel {
+            background: radial-gradient(circle at 50% 25%, #991b1b 0%, #450a0a 55%, #1c0505 100%);
+        }
+        .bg-devil {
+            background: radial-gradient(circle at 50% 25%, #581c87 0%, #2e1065 55%, #0f0518 100%);
+        }
+
+        /* 頂部彩燈閃爍動畫 */
+        @keyframes bulbGlow {
+            0%, 100% { opacity: 1; transform: scale(1.1); filter: brightness(1.3); }
+            50% { opacity: 0.45; transform: scale(0.95); filter: brightness(0.8); }
+        }
+        .light-bulb {
+            animation: bulbGlow 1.6s infinite ease-in-out;
+        }
+
+        /* 聖誕老人待機呼吸與開心點頭動畫 */
+        @keyframes santaIdle {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-5px) rotate(0.8deg); }
+        }
+        .santa-idle {
+            animation: santaIdle 3s infinite ease-in-out;
+        }
+
+        @keyframes santaNod {
+            0%, 100% { transform: scale(1) translateY(0); }
+            30% { transform: scale(1.06) translateY(-10px); }
+            60% { transform: scale(0.98) translateY(3px); }
+        }
+        .santa-nod {
+            animation: santaNod 0.55s ease-out;
+        }
+
+        /* 聖誕老人劇烈甩袋動畫 */
+        @keyframes santaShake {
+            0% { transform: translate(0, 0) rotate(0deg) scale(1.05); }
+            15% { transform: translate(-14px, -12px) rotate(-8deg) scale(1.08); }
+            30% { transform: translate(15px, -8px) rotate(9deg) scale(1.08); }
+            45% { transform: translate(-12px, -16px) rotate(-7deg) scale(1.1); }
+            60% { transform: translate(14px, -10px) rotate(8deg) scale(1.08); }
+            75% { transform: translate(-10px, -14px) rotate(-6deg) scale(1.06); }
+            90% { transform: translate(8px, -6px) rotate(4deg) scale(1.05); }
+            100% { transform: translate(0, 0) rotate(0deg) scale(1); }
+        }
+        .santa-shake {
+            animation: santaShake 0.42s infinite linear;
+        }
+
+        /* 禮物袋鼓動特效 */
+        @keyframes bagPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.12); }
+        }
+        .bag-pulse {
+            animation: bagPulse 0.35s ease-in-out 2;
+        }
+
+        /* 掃描雷射光束動畫 */
+        @keyframes laserScan {
+            0% { top: 0%; opacity: 0.9; }
+            50% { top: 96%; opacity: 1; }
+            100% { top: 0%; opacity: 0.9; }
+        }
+        .laser-beam {
+            position: absolute;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, #fde047, #ef4444, #fde047, transparent);
+            box-shadow: 0 0 15px 4px rgba(250, 204, 21, 0.85);
+            animation: laserScan 1.5s infinite ease-in-out;
+        }
+
+        /* 得獎布條彈出特效 */
+        @keyframes bannerPop {
+            0% { transform: scale(0.2) translateY(80px) rotate(-6deg); opacity: 0; }
+            65% { transform: scale(1.06) translateY(-8px) rotate(1.5deg); opacity: 1; }
+            100% { transform: scale(1) translateY(0) rotate(0deg); opacity: 1; }
+        }
+        .banner-pop {
+            animation: bannerPop 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* 自訂捲軸 */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.25); border-radius: 8px; }
+        ::-webkit-scrollbar-thumb { background: rgba(251, 191, 36, 0.5); border-radius: 8px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(251, 191, 36, 0.8); }
+    </style>
+</head>
+<body id="appBody" class="bg-angel text-amber-50 min-h-screen transition-colors duration-700 relative">
+
+    <!-- 全螢幕飄雪與彩帶畫布 -->
+    <canvas id="snowCanvas" class="fixed inset-0 pointer-events-none z-0"></canvas>
+    <canvas id="confettiCanvas" class="fixed inset-0 pointer-events-none z-40"></canvas>
+
+    <!-- 飛入禮物袋布條容器 -->
+    <div id="flyingRibbonsLayer" class="fixed inset-0 pointer-events-none z-30"></div>
+
+    <!-- 頂部耶誕彩燈串 -->
+    <div id="lightsBar" class="w-full flex justify-around items-center py-2 px-2 bg-black/30 border-b border-amber-500/30 relative z-10 overflow-hidden"></div>
+
+    <!-- 主容器 -->
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 relative z-10">
+
+        <!-- 標題與雙池切換列 -->
+        <header class="flex flex-col lg:flex-row items-center justify-between gap-4 mb-6 bg-black/35 backdrop-blur-md p-4 rounded-2xl border border-amber-400/30 shadow-2xl">
+            <div class="flex items-center gap-3 text-center lg:text-left">
+                <div class="text-4xl sm:text-5xl drop-shadow">🎅</div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl md:text-3xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-200">
+                        耶誕奇蹟雙池交換禮物抽籤袋
+                    </h1>
+                    <p class="text-xs sm:text-sm text-amber-200/80 mt-0.5">
+                        支援 Google 表單貼上 & 抗光影 AI 圖片掃描・好禮壞禮獨立分池交換
+                    </p>
+                </div>
+            </div>
+
+            <!-- 雙池切換 Tabs -->
+            <div class="flex items-center gap-2 bg-black/45 p-1.5 rounded-xl border border-white/15 w-full sm:w-auto justify-center">
+                <button id="tabAngel" onclick="switchPool('angel')"
+                    class="flex-1 sm:flex-initial px-4 py-2.5 rounded-lg font-bold text-sm sm:text-base transition-all duration-300 flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-600 to-green-700 text-white shadow-lg ring-2 ring-amber-300">
+                    <span>🎁 天使好禮物池</span>
+                    <span id="badgeAngelCount" class="bg-black/35 text-amber-200 text-xs px-2 py-0.5 rounded-full">0</span>
+                </button>
+                <button id="tabDevil" onclick="switchPool('devil')"
+                    class="flex-1 sm:flex-initial px-4 py-2.5 rounded-lg font-bold text-sm sm:text-base transition-all duration-300 flex items-center justify-center gap-2 text-purple-200 hover:bg-white/10">
+                    <span>😈 地獄壞禮物池</span>
+                    <span id="badgeDevilCount" class="bg-black/35 text-purple-200 text-xs px-2 py-0.5 rounded-full">0</span>
+                </button>
+            </div>
+
+            <!-- 音效開關與說明 -->
+            <div class="flex items-center gap-2">
+                <button id="btnSound" onclick="toggleSound()"
+                    class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 text-sm font-bold transition flex items-center gap-1.5">
+                    <span id="soundIcon">🔔</span>
+                    <span id="soundText">音效開啟</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- 三欄式主工作區 -->
+        <main class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+            <!-- 左欄 (4欄)：名單匯入與校對區 -->
+            <section class="lg:col-span-4 bg-black/40 backdrop-blur-md rounded-2xl border border-amber-400/30 p-4 shadow-xl space-y-4">
+                <div class="flex items-center justify-between border-b border-amber-400/20 pb-2.5">
+                    <h2 id="poolPanelTitle" class="text-lg font-bold text-emerald-300 flex items-center gap-2">
+                        <span>🎁 天使好禮物名單匯入</span>
+                    </h2>
+                    <span class="text-xs text-amber-200/70">自動本地存檔</span>
+                </div>
+
+                <!-- 匯入方式切換 -->
+                <div class="grid grid-cols-2 gap-2 bg-black/30 p-1 rounded-xl">
+                    <button id="modePasteBtn" onclick="setImportMode('paste')"
+                        class="py-1.5 px-2 rounded-lg text-xs sm:text-sm font-bold bg-amber-500 text-red-950 shadow transition">
+                        📋 文字 / 表單貼上
+                    </button>
+                    <button id="modeScanBtn" onclick="setImportMode('scan')"
+                        class="py-1.5 px-2 rounded-lg text-xs sm:text-sm font-bold text-amber-200 hover:bg-white/10 transition">
+                        📸 拍照 / 圖片掃描
+                    </button>
+                </div>
+
+                <!-- 模式 A：文字 / Google 表單貼上 -->
+                <div id="pasteArea" class="space-y-2.5">
+                    <label class="block text-xs text-amber-100/80">
+                        直接從 Google 表單或 Excel 複製姓名貼上（一行一人，自動過濾重複與空白）：
+                    </label>
+                    <textarea id="rawTextInput" rows="4"
+                        placeholder="例如：&#10;王小明&#10;陳小華&#10;林大頭&#10;張美美"
+                        class="w-full rounded-xl bg-black/50 border border-amber-400/30 p-2.5 text-sm text-white placeholder-amber-200/30 focus:outline-none focus:border-amber-400"></textarea>
+                    <div class="flex gap-2">
+                        <button onclick="parseTextToStaging()"
+                            class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-red-950 font-bold text-sm shadow-md transition">
+                            ⬇️ 載入校對清單
+                        </button>
+                        <button onclick="loadDemoNames()"
+                            class="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-amber-200 text-xs font-bold border border-white/15 transition">
+                            ✨ 範例名單
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 模式 B：抗光影 AI 圖片掃描 -->
+                <div id="scanArea" class="hidden space-y-3">
+                    <div class="flex flex-col gap-2">
+                        <label class="w-full cursor-pointer py-2.5 px-3 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-bold text-sm text-center shadow-md transition flex items-center justify-center gap-2">
+                            <span>📷 上傳名單照片 / 截圖</span>
+                            <input type="file" id="imageInput" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                        </label>
+                        <button onclick="runSampleImageScan()"
+                            class="w-full py-2 px-3 rounded-xl bg-amber-500/25 hover:bg-amber-500/35 border border-amber-400/40 text-amber-200 font-bold text-xs transition">
+                            ✨ 體驗「抗光影陰影簽到表」掃描測試
+                        </button>
+                    </div>
+
+                    <!-- 掃描預覽與雷射光束區 -->
+                    <div id="scanPreviewBox" class="hidden relative rounded-xl overflow-hidden border-2 border-amber-400/60 bg-black/60">
+                        <canvas id="ocrCanvas" class="w-full h-auto max-h-48 object-contain block mx-auto"></canvas>
+                        <div id="laserOverlay" class="hidden inset-0 absolute bg-emerald-900/20">
+                            <div class="laser-beam"></div>
+                            <div id="ocrStatusText" class="absolute bottom-2 left-2 right-2 bg-black/80 text-amber-300 text-xs px-2.5 py-1 rounded-lg text-center font-bold">
+                                正在執行抗光影對比增強與文字辨識...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 名單校對區 (可新增、修改、刪除) -->
+                <div class="bg-black/35 rounded-xl p-3 border border-white/10 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-amber-300">
+                            📝 待進袋名單校對 (<span id="stagingCount">0</span> 人)
+                        </span>
+                        <button onclick="clearStaging()" class="text-xs text-rose-300 hover:text-rose-200 underline">
+                            清空校對
+                        </button>
+                    </div>
+
+                    <!-- 手動單筆新增 -->
+                    <div class="flex gap-1.5">
+                        <input id="singleNameInput" type="text" placeholder="手動輸入姓名..."
+                            onkeydown="if(event.key==='Enter') addSingleStagingName()"
+                            class="flex-1 rounded-lg bg-black/50 border border-white/20 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400">
+                        <button onclick="addSingleStagingName()"
+                            class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+                            + 新增
+                        </button>
+                    </div>
+
+                    <!-- 校對標籤列表 -->
+                    <div id="stagingList" class="max-h-40 overflow-y-auto flex flex-wrap gap-1.5 p-1 min-h-[48px]">
+                        <span class="text-xs text-amber-200/40 italic m-auto">尚未載入名單，請從上方匯入...</span>
+                    </div>
+
+                    <!-- 確認塞進禮物袋按鈕 -->
+                    <button id="btnPackToBag" onclick="packNamesIntoBag()"
+                        class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-red-600 via-rose-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white font-black text-sm sm:text-base shadow-lg border border-amber-300/60 transform active:scale-95 transition flex items-center justify-center gap-2">
+                        <span>🎀 確認匯入並塞進禮物袋！</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- 中欄 (4欄)：聖誕老人與魔法禮物袋主舞台 -->
+            <section class="lg:col-span-4 bg-black/35 backdrop-blur-md rounded-2xl border border-amber-400/35 p-4 shadow-2xl flex flex-col items-center justify-between min-h-[520px] relative overflow-hidden">
+                
+                <!-- 頂部狀態指示牌 -->
+                <div class="w-full flex items-center justify-between bg-black/45 px-3.5 py-2 rounded-xl border border-amber-400/25">
+                    <div class="text-xs sm:text-sm font-bold">
+                        當前池子：<span id="stagePoolName" class="text-emerald-300">🎁 天使好禮物池</span>
+                    </div>
+                    <div class="text-xs sm:text-sm font-black text-amber-300">
+                        袋內剩餘：<span id="bagRemainCount" class="text-lg text-yellow-300">0</span> 份
+                    </div>
+                </div>
+
+                <!-- 抽籤玩法模式選擇 -->
+                <div class="w-full mt-2.5 bg-black/30 p-2 rounded-xl border border-white/10">
+                    <div class="text-[11px] text-amber-200/80 mb-1 font-bold text-center">選擇現場交換玩法：</div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button id="drawModePair" onclick="setDrawMode('pair')"
+                            class="py-1.5 px-2 rounded-lg text-xs font-bold bg-amber-500 text-red-950 shadow transition">
+                            🔄 配對交換 (A抽中B)
+                        </button>
+                        <button id="drawModeSingle" onclick="setDrawMode('single')"
+                            class="py-1.5 px-2 rounded-lg text-xs font-bold text-amber-200 hover:bg-white/10 transition">
+                            🎯 單人點名抽籤
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 中央 SVG 聖誕老人與禮物袋角色 -->
+                <div id="santaStage" class="relative my-2 flex flex-col items-center justify-center w-full flex-1">
+                    <!-- 背景魔法光環 -->
+                    <div id="magicAura" class="w-56 h-56 sm:w-64 sm:h-64 rounded-full bg-gradient-to-tr from-amber-500/20 via-red-500/15 to-emerald-500/20 blur-xl absolute pointer-events-none"></div>
+
+                    <!-- 向量聖誕老人 SVG -->
+                    <div id="santaWrapper" class="santa-idle relative z-10 cursor-pointer" onclick="triggerSantaWave()" title="點我跟聖誕老人打招呼！">
+                        <svg id="santaSvg" viewBox="0 0 280 280" class="w-60 h-60 sm:w-64 sm:h-64 drop-shadow-[0_12px_18px_rgba(0,0,0,0.65)]">
+                            <!-- 聖誕帽後方 -->
+                            <path d="M95 75 Q140 15 195 55 Q215 70 205 90 L95 85 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="3"/>
+                            <circle cx="208" cy="86" r="14" fill="#ffffff" stroke="#e5e7eb" stroke-width="2"/>
+                            
+                            <!-- 身體 / 聖誕紅袍 -->
+                            <path d="M72 230 C72 155, 208 155, 208 230 Z" fill="#dc2626" stroke="#991b1b" stroke-width="3"/>
+                            <!-- 衣服中央白毛邊與金扣 -->
+                            <rect x="131" y="160" width="18" height="70" rx="6" fill="#ffffff"/>
+                            <circle cx="140" cy="182" r="4" fill="#f59e0b"/>
+                            <circle cx="140" cy="205" r="4" fill="#f59e0b"/>
+                            <!-- 黑色腰帶與金扣環 -->
+                            <path d="M78 212 Q140 220 202 212 L205 226 Q140 234 75 226 Z" fill="#1f2937"/>
+                            <rect x="126" y="209" width="28" height="22" rx="4" fill="none" stroke="#fbbf24" stroke-width="4"/>
+
+                            <!-- 臉部 -->
+                            <circle cx="140" cy="105" r="38" fill="#fed7aa" stroke="#fdba74" stroke-width="2"/>
+                            <!-- 腮紅 -->
+                            <ellipse cx="118" cy="112" rx="7" ry="4.5" fill="#fb7185" opacity="0.65"/>
+                            <ellipse cx="162" cy="112" rx="7" ry="4.5" fill="#fb7185" opacity="0.65"/>
+                            <!-- 眼睛 (開心彎月眼) -->
+                            <path d="M121 98 Q127 91 133 98" fill="none" stroke="#1f2937" stroke-width="3.5" stroke-linecap="round"/>
+                            <path d="M147 98 Q153 91 159 98" fill="none" stroke="#1f2937" stroke-width="3.5" stroke-linecap="round"/>
+                            <!-- 紅鼻子 -->
+                            <circle cx="140" cy="108" r="6.5" fill="#ef4444"/>
+
+                            <!-- 蓬鬆大白鬍子 -->
+                            <path d="M100 112 C92 145, 112 178, 140 182 C168 178, 188 145, 180 112 C168 124, 152 120, 140 122 C128 120, 112 124, 100 112 Z" fill="#ffffff" stroke="#e5e7eb" stroke-width="2"/>
+                            <!-- 微笑嘴巴 -->
+                            <path d="M132 126 Q140 135 148 126" fill="none" stroke="#991b1b" stroke-width="3" stroke-linecap="round"/>
+
+                            <!-- 帽子白毛邊 -->
+                            <rect x="94" y="68" width="92" height="18" rx="9" fill="#ffffff" stroke="#e5e7eb" stroke-width="2"/>
+
+                            <!-- 左手抱袋 -->
+                            <path d="M78 175 Q52 195 85 215" fill="none" stroke="#dc2626" stroke-width="18" stroke-linecap="round"/>
+                            <circle cx="88" cy="215" r="10" fill="#15803d"/>
+
+                            <!-- 右手抱袋 -->
+                            <path d="M202 175 Q228 195 195 215" fill="none" stroke="#dc2626" stroke-width="18" stroke-linecap="round"/>
+                            <circle cx="192" cy="215" r="10" fill="#15803d"/>
+
+                            <!-- 大型絲絨禮物袋 (會隨池子變色！) -->
+                            <g id="giftBagGroup" transform-origin="140 220">
+                                <!-- 袋口皺褶 -->
+                                <path d="M112 182 L105 168 L125 174 L140 165 L155 174 L175 168 L168 182 Z" id="bagTopFill" fill="#15803d"/>
+                                <!-- 袋身 -->
+                                <path d="M112 182 C85 200, 82 258, 140 262 C198 258, 195 200, 168 182 Z" id="bagBodyFill" fill="#166534" stroke="#fbbf24" stroke-width="3"/>
+                                <!-- 束口金色緞帶與蝴蝶結 -->
+                                <rect x="110" y="180" width="60" height="8" rx="4" fill="#fbbf24"/>
+                                <path d="M140 184 L124 174 L128 190 Z" fill="#f59e0b"/>
+                                <path d="M140 184 L156 174 L152 190 Z" fill="#f59e0b"/>
+                                <circle cx="140" cy="184" r="5" fill="#fef08a"/>
+                                <!-- 袋身裝飾星星與數量 -->
+                                <text x="140" y="226" text-anchor="middle" fill="#fde047" font-size="22" font-weight="900" id="bagSvgEmoji">🎁</text>
+                                <text x="140" y="246" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700" id="bagSvgLabel">0 份待抽</text>
+                            </g>
+                        </svg>
+                    </div>
+
+                    <!-- 即時開獎得獎布條彈出區 -->
+                    <div id="resultBannerContainer" class="hidden absolute inset-x-2 bottom-2 z-20">
+                        <div id="resultBanner" class="banner-pop bg-gradient-to-r from-red-800 via-red-600 to-red-800 border-2 border-amber-300 rounded-2xl p-3.5 shadow-[0_10px_30px_rgba(0,0,0,0.8)] text-center relative">
+                            <div class="text-[11px] font-bold tracking-widest text-amber-200 uppercase" id="resultBannerSub">✨ 耶誕奇蹟配對結果 ✨</div>
+                            <div id="resultBannerMain" class="text-lg sm:text-xl font-black text-white mt-1 drop-shadow">
+                                王小明 ➔ 抽中 陳小華 的禮物！
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 底部主要操作按鈕列 -->
+                <div class="w-full space-y-2 mt-2">
+                    <button id="btnShakeDraw" onclick="startShakeAndDraw()"
+                        class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-yellow-300 text-red-950 font-black text-base sm:text-lg shadow-[0_6px_20px_rgba(251,191,36,0.45)] border-2 border-white/70 transform active:scale-95 transition flex items-center justify-center gap-2">
+                        <span>🎅 開始甩袋交換抽籤！</span>
+                    </button>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="drawAllRemaining()"
+                            class="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 border border-amber-300/30 text-amber-200 text-xs font-bold transition">
+                            ⚡ 一鍵全部配對完畢
+                        </button>
+                        <button onclick="resetCurrentPoolDraw()"
+                            class="py-2 px-3 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 border border-rose-400/30 text-rose-200 text-xs font-bold transition">
+                            🔄 重置本池抽籤狀態
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 右欄 (4欄)：袋內名單檢視 & 交換結果紀錄 -->
+            <section class="lg:col-span-4 bg-black/40 backdrop-blur-md rounded-2xl border border-amber-400/30 p-4 shadow-xl flex flex-col gap-4 max-h-[680px]">
+                
+                <!-- 袋內目前成員清單 -->
+                <div class="bg-black/30 rounded-xl p-3 border border-white/10">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-sm font-bold text-amber-300 flex items-center gap-1.5">
+                            <span>🎒 目前袋內名單</span>
+                            <span id="inBagBadge" class="text-xs bg-amber-500/20 text-amber-200 px-2 py-0.5 rounded-full">0 人</span>
+                        </h3>
+                        <button onclick="clearEntirePool()" class="text-xs text-rose-300 hover:text-rose-200 underline">
+                            清空整池資料
+                        </button>
+                    </div>
+                    <div id="inBagChips" class="max-h-28 overflow-y-auto flex flex-wrap gap-1.5 min-h-[36px]">
+                        <span class="text-xs text-amber-200/40 italic">禮物袋目前是空的喔！</span>
+                    </div>
+                </div>
+
+                <!-- 交換抽籤歷史紀錄榜 -->
+                <div class="flex-1 flex flex-col bg-black/30 rounded-xl p-3 border border-amber-400/20 overflow-hidden min-h-[260px]">
+                    <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-white/10">
+                        <h3 class="text-sm font-bold text-yellow-300 flex items-center gap-1.5">
+                            <span>📜 本池交換結果紀錄</span>
+                            <span id="historyCountBadge" class="text-xs bg-yellow-500/20 text-yellow-200 px-2 py-0.5 rounded-full">0 筆</span>
+                        </h3>
+                        <button onclick="copyHistoryToClipboard()"
+                            class="px-2.5 py-1 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1">
+                            <span>📋 複製結果</span>
+                        </button>
+                    </div>
+
+                    <div id="historyList" class="flex-1 overflow-y-auto space-y-2 pr-1">
+                        <div class="text-xs text-amber-200/40 italic text-center py-8">
+                            尚無抽籤紀錄，點擊中間「開始甩袋交換抽籤」揭曉結果！
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- 自訂訊息提示框 (取代 alert / confirm) -->
+    <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300">
+        <div class="bg-stone-900/95 border-2 border-amber-400 text-amber-50 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 max-w-sm">
+            <span id="toastIcon" class="text-xl">🎄</span>
+            <span id="toastMsg" class="text-sm font-bold">提示訊息</span>
+        </div>
+    </div>
+
+    <!-- 自訂確認對話框 Modal -->
+    <div id="confirmModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-stone-900 border-2 border-amber-400 rounded-2xl max-w-sm w-full p-5 shadow-2xl text-center space-y-4">
+            <div class="text-3xl">🎅</div>
+            <h3 id="confirmTitle" class="text-lg font-black text-amber-300">確認操作</h3>
+            <p id="confirmDesc" class="text-sm text-amber-100/85">確定要執行此動作嗎？</p>
+            <div class="flex gap-3 pt-2">
+                <button onclick="closeConfirmModal(false)" class="flex-1 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-amber-100 font-bold text-sm">
+                    取消
+                </button>
+                <button onclick="closeConfirmModal(true)" class="flex-1 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-sm shadow">
+                    確定執行
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ==========================================
+         * 1. 全域狀態與雙池資料結構 (localStorage 持久化)
+         * ==========================================
+         */
+        const STORAGE_KEY = 'xmas_dual_pool_gift_exchange_v1';
+
+        let appState = {
+            currentPool: 'angel', // 'angel' (好禮物池) | 'devil' (壞禮物池)
+            drawMode: 'pair',     // 'pair' (配對交換 A抽中B) | 'single' (單人點名抽籤)
+            soundEnabled: true,
+            pools: {
+                angel: {
+                    staging: [],       // 待匯入校對名單
+                    participants: [],  // 總參與者名單
+                    remainingGivers: [], // 尚未抽別人的人 (配對模式用)
+                    remainingGifts: [],  // 尚未被抽走的禮物主人
+                    history: []        // 抽籤紀錄陣列
+                },
+                devil: {
+                    staging: [],
+                    participants: [],
+                    remainingGivers: [],
+                    remainingGifts: [],
+                    history: []
+                }
+            }
+        };
+
+        let isDrawing = false;
+        let confirmCallback = null;
+
+        // 初始化載入本地存檔
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && parsed.pools) {
+                        appState = { ...appState, ...parsed };
+                    }
+                }
+            } catch (e) {
+                console.warn('讀取本地存檔失敗，使用預設狀態', e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.warn('儲存本地存檔失敗', e);
+            }
+        }
+
+        function getActivePool() {
+            return appState.pools[appState.currentPool];
+        }
+
+        /**
+         * ==========================================
+         * 2. Web Audio API 合成耶誕鈴鐺與開獎音效
+         * ==========================================
+         */
+        let audioCtx = null;
+
+        function ensureAudioCtx() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleSound() {
+            appState.soundEnabled = !appState.soundEnabled;
+            saveState();
+            updateSoundUI();
+            if (appState.soundEnabled) {
+                playJingleBellNote(659.25, 0.15);
+                showToast('🔔 耶誕音效已開啟！');
+            }
+        }
+
+        function updateSoundUI() {
+            const icon = document.getElementById('soundIcon');
+            const text = document.getElementById('soundText');
+            if (appState.soundEnabled) {
+                icon.textContent = '🔔';
+                text.textContent = '音效開啟';
+            } else {
+                icon.textContent = '🔕';
+                text.textContent = '音效靜音';
+            }
+        }
+
+        // 播放單個清脆鈴鐺音
+        function playJingleBellNote(freq, duration = 0.25, delay = 0) {
+            if (!appState.soundEnabled) return;
+            try {
+                ensureAudioCtx();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+
+                gain.gain.setValueAtTime(0.001, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.22, audioCtx.currentTime + delay + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + delay + duration);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) {}
+        }
+
+        // 播放「Jingle Bells」前奏旋律
+        function playJingleMelody() {
+            if (!appState.soundEnabled) return;
+            const E5 = 659.25, G5 = 783.99, C5 = 523.25, D5 = 587.33;
+            playJingleBellNote(E5, 0.18, 0.00);
+            playJingleBellNote(E5, 0.18, 0.18);
+            playJingleBellNote(E5, 0.32, 0.36);
+            playJingleBellNote(E5, 0.18, 0.72);
+            playJingleBellNote(E5, 0.18, 0.90);
+            playJingleBellNote(E5, 0.32, 1.08);
+            playJingleBellNote(E5, 0.18, 1.44);
+            playJingleBellNote(G5, 0.18, 1.62);
+            playJingleBellNote(C5, 0.22, 1.80);
+            playJingleBellNote(D5, 0.18, 2.02);
+            playJingleBellNote(E5, 0.45, 2.20);
+        }
+
+        // 播放甩袋沙沙與鈴鐺搖晃聲
+        function playShakeSound() {
+            if (!appState.soundEnabled) return;
+            const notes = [880, 1046.5, 1174.66, 1318.5, 987.77];
+            for (let i = 0; i < 8; i++) {
+                const freq = notes[i % notes.length];
+                playJingleBellNote(freq, 0.12, i * 0.14);
+            }
+        }
+
+        // 播放開獎勝利和弦
+        function playWinFanfare() {
+            if (!appState.soundEnabled) return;
+            const C5 = 523.25, E5 = 659.25, G5 = 783.99, C6 = 1046.50;
+            playJingleBellNote(C5, 0.2, 0.0);
+            playJingleBellNote(E5, 0.2, 0.12);
+            playJingleBellNote(G5, 0.2, 0.24);
+            playJingleBellNote(C6, 0.6, 0.36);
+        }
+
+        /**
+         * ==========================================
+         * 3. 介面切換與通知系統
+         * ==========================================
+         */
+        function showToast(msg, icon = '🎄') {
+            const box = document.getElementById('toastBox');
+            document.getElementById('toastIcon').textContent = icon;
+            document.getElementById('toastMsg').textContent = msg;
+            box.classList.remove('hidden');
+            clearTimeout(box._timer);
+            box._timer = setTimeout(() => {
+                box.classList.add('hidden');
+            }, 3000);
+        }
+
+        function openConfirmModal(title, desc, onConfirm) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmDesc').textContent = desc;
+            confirmCallback = onConfirm;
+            const modal = document.getElementById('confirmModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmModal(confirmed) {
+            const modal = document.getElementById('confirmModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            if (confirmed && typeof confirmCallback === 'function') {
+                confirmCallback();
+            }
+            confirmCallback = null;
+        }
+
+        // 切換天使好禮物池 / 地獄壞禮物池
+        function switchPool(poolType) {
+            if (isDrawing) return;
+            appState.currentPool = poolType;
+            saveState();
+
+            const body = document.getElementById('appBody');
+            const tabAngel = document.getElementById('tabAngel');
+            const tabDevil = document.getElementById('tabDevil');
+            const poolPanelTitle = document.getElementById('poolPanelTitle');
+            const stagePoolName = document.getElementById('stagePoolName');
+            const bagBodyFill = document.getElementById('bagBodyFill');
+            const bagTopFill = document.getElementById('bagTopFill');
+            const bagSvgEmoji = document.getElementById('bagSvgEmoji');
+
+            // 隱藏上一個池子的得獎橫幅
+            document.getElementById('resultBannerContainer').classList.add('hidden');
+
+            if (poolType === 'angel') {
+                body.classList.remove('bg-devil');
+                body.classList.add('bg-angel');
+
+                tabAngel.className = 'flex-1 sm:flex-initial px-4 py-2.5 rounded-lg font-bold text-sm sm:text-base transition-all duration-300 flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-600 to-green-700 text-white shadow-lg ring-2 ring-amber-300';
+                tabDevil.className = 'flex-1 sm:flex-initial px-4 py-2.5 rounded-lg font-bold text-sm sm:text-base transition-all duration-300 flex items-center justify-center gap-2 text-purple-200 hover:bg-white/10';
+
+                poolPanelTitle.innerHTML = '<span>🎁 天使好禮物名單匯入</span>';
+                poolPanelTitle.className = 'text-lg font-bold text-emerald-300 flex items-center gap-2';
+                stagePoolName.textContent = '🎁 天使好禮物池';
+                stagePoolName.className = 'text-emerald-300';
+
+                bagBodyFill.setAttribute('fill', '#166534');
+                bagTopFill.setAttribute('fill', '#15803d');
+                bagSvgEmoji.textContent = '🎁';
+            } else {
+                body.classList.remove('bg-angel');
+                body.classList.add('bg-devil');
+
+                tabDevil.className = 'flex-1 sm:flex-initial px-4 py-2.5 rounded-lg font-bold text-sm sm:text-base transition-all duration-300 flex items-center justify-center gap-2 bg-gradient-to-r from-purple-700 to-fuchsia-800 text-white shadow-lg ring-2 ring-amber-300';
+                tabAngel.className = 'flex-1 sm:flex-initial px-4 py-2.5 rounded-lg font-bold text-sm sm:text-base transition-all duration-300 flex items-center justify-center gap-2 text-amber-100 hover:bg-white/10';
+
+                poolPanelTitle.innerHTML = '<span>😈 地獄壞禮物名單匯入</span>';
+                poolPanelTitle.className = 'text-lg font-bold text-fuchsia-300 flex items-center gap-2';
+                stagePoolName.textContent = '😈 地獄壞禮物池';
+                stagePoolName.className = 'text-fuchsia-300';
+
+                bagBodyFill.setAttribute('fill', '#581c87');
+                bagTopFill.setAttribute('fill', '#6b21a8');
+                bagSvgEmoji.textContent = '😈';
+            }
+
+            playJingleBellNote(poolType === 'angel' ? 783.99 : 587.33, 0.2);
+            renderAllUI();
+        }
+
+        function setImportMode(mode) {
+            const pasteArea = document.getElementById('pasteArea');
+            const scanArea = document.getElementById('scanArea');
+            const modePasteBtn = document.getElementById('modePasteBtn');
+            const modeScanBtn = document.getElementById('modeScanBtn');
+
+            if (mode === 'paste') {
+                pasteArea.classList.remove('hidden');
+                scanArea.classList.add('hidden');
+                modePasteBtn.className = 'py-1.5 px-2 rounded-lg text-xs sm:text-sm font-bold bg-amber-500 text-red-950 shadow transition';
+                modeScanBtn.className = 'py-1.5 px-2 rounded-lg text-xs sm:text-sm font-bold text-amber-200 hover:bg-white/10 transition';
+            } else {
+                pasteArea.classList.add('hidden');
+                scanArea.classList.remove('hidden');
+                modeScanBtn.className = 'py-1.5 px-2 rounded-lg text-xs sm:text-sm font-bold bg-amber-500 text-red-950 shadow transition';
+                modePasteBtn.className = 'py-1.5 px-2 rounded-lg text-xs sm:text-sm font-bold text-amber-200 hover:bg-white/10 transition';
+            }
+        }
+
+        function setDrawMode(mode) {
+            appState.drawMode = mode;
+            saveState();
+            const btnPair = document.getElementById('drawModePair');
+            const btnSingle = document.getElementById('drawModeSingle');
+
+            if (mode === 'pair') {
+                btnPair.className = 'py-1.5 px-2 rounded-lg text-xs font-bold bg-amber-500 text-red-950 shadow transition';
+                btnSingle.className = 'py-1.5 px-2 rounded-lg text-xs font-bold text-amber-200 hover:bg-white/10 transition';
+            } else {
+                btnSingle.className = 'py-1.5 px-2 rounded-lg text-xs font-bold bg-amber-500 text-red-950 shadow transition';
+                btnPair.className = 'py-1.5 px-2 rounded-lg text-xs font-bold text-amber-200 hover:bg-white/10 transition';
+            }
+            renderAllUI();
+        }
+
+        /**
+         * ==========================================
+         * 4. 名單匯入、抗光影影像預處理 & OCR 掃描
+         * ==========================================
+         */
+        function cleanAndAddNames(rawLines) {
+            const pool = getActivePool();
+            let addedCount = 0;
+
+            rawLines.forEach(line => {
+                // 清理編號、標點符號與前後空白
+                let cleaned = line
+                    .replace(/^[0-9０-９]+[\.\、\)\-\s]*/g, '')
+                    .replace(/[\t\r\n,，;；|｜【】\[\]]/g, ' ')
+                    .trim();
+
+                // 若一行有多個空白分隔的名字，拆開處理
+                const parts = cleaned.split(/\s+/).filter(Boolean);
+                parts.forEach(name => {
+                    if (name.length >= 1 && name.length <= 20) {
+                        if (!pool.staging.includes(name) && !pool.participants.includes(name)) {
+                            pool.staging.push(name);
+                            addedCount++;
+                        }
+                    }
+                });
+            });
+
+            saveState();
+            renderStagingList();
+            return addedCount;
+        }
+
+        function parseTextToStaging() {
+            const textarea = document.getElementById('rawTextInput');
+            const text = textarea.value.trim();
+            if (!text) {
+                showToast('請先貼上或輸入人名清單喔！', '⚠️');
+                return;
+            }
+            const lines = text.split(/\n/);
+            const count = cleanAndAddNames(lines);
+            textarea.value = '';
+            showToast(`已成功載入 ${count} 位新名單到校對區！`, '✨');
+        }
+
+        function loadDemoNames() {
+            const demoAngel = ['林小涵', '陳冠宇', '張雅婷', '黃柏翰', '李佳穎', '王思齊', '吳宗憲', '蔡依琳'];
+            const demoDevil = ['陳冠宇', '黃柏翰', '王思齊', '吳宗憲', '林大頭'];
+            const list = appState.currentPool === 'angel' ? demoAngel : demoDevil;
+            const count = cleanAndAddNames(list);
+            showToast(`已載入 ${count} 位範例成員到校對區！`, '🎅');
+        }
+
+        function addSingleStagingName() {
+            const input = document.getElementById('singleNameInput');
+            const val = input.value.trim();
+            if (!val) return;
+            const count = cleanAndAddNames([val]);
+            input.value = '';
+            if (count > 0) {
+                playJingleBellNote(880, 0.12);
+            } else {
+                showToast('該名字已經在清單或禮物袋裡囉！', '💡');
+            }
+        }
+
+        function removeStagingName(idx) {
+            const pool = getActivePool();
+            pool.staging.splice(idx, 1);
+            saveState();
+            renderStagingList();
+        }
+
+        function clearStaging() {
+            const pool = getActivePool();
+            pool.staging = [];
+            saveState();
+            renderStagingList();
+        }
+
+        // Canvas 抗光影自適應對比度增強濾鏡 (消除陰影與反光干擾)
+        function applyAntiShadowFilter(canvas, ctx) {
+            const width = canvas.width;
+            const height = canvas.height;
+            const imgData = ctx.getImageData(0, 0, width, height);
+            const data = imgData.data;
+
+            // 計算整張圖片的平均亮度
+            let totalLum = 0;
+            for (let i = 0; i < data.length; i += 4) {
+                const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+                totalLum += lum;
+            }
+            const avgLum = totalLum / (width * height);
+            const threshold = avgLum * 0.88; // 自適應門檻
+
+            // 轉高對比黑白，抑制陰影背景
+            for (let i = 0; i < data.length; i += 4) {
+                const lum = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+                const enhanced = lum < threshold ? Math.max(0, lum * 0.35) : 255;
+                data[i] = enhanced;
+                data[i + 1] = enhanced;
+                data[i + 2] = enhanced;
+            }
+            ctx.putImageData(imgData, 0, 0);
+        }
+
+        // 處理使用者上傳照片並執行 OCR
+        async function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const previewBox = document.getElementById('scanPreviewBox');
+            const laserOverlay = document.getElementById('laserOverlay');
+            const statusText = document.getElementById('ocrStatusText');
+            const canvas = document.getElementById('ocrCanvas');
+            const ctx = canvas.getContext('2d');
+
+            previewBox.classList.remove('hidden');
+            laserOverlay.classList.remove('hidden');
+            statusText.textContent = '1/2 正在執行抗光影高對比增強...';
+
+            const img = new Image();
+            img.onload = async () => {
+                // 等比例縮放以提升辨識速度與準確度
+                const maxDim = 1000;
+                let w = img.width;
+                let h = img.height;
+                if (w > maxDim || h > maxDim) {
+                    if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                    else { w = Math.round(w * maxDim / h); h = maxDim; }
+                }
+                canvas.width = w;
+                canvas.height = h;
+                ctx.drawImage(img, 0, 0, w, h);
+
+                // 套用抗光影增強
+                applyAntiShadowFilter(canvas, ctx);
+
+                statusText.textContent = '2/2 AI 正在辨識繁體中文/英文人名...';
+                try {
+                    if (typeof Tesseract !== 'undefined') {
+                        const result = await Tesseract.recognize(canvas, 'chi_tra+eng', {
+                            logger: m => {
+                                if (m.status === 'recognizing text') {
+                                    const pct = Math.round((m.progress || 0) * 100);
+                                    statusText.textContent = `AI 視覺辨識中... ${pct}%`;
+                                }
+                            }
+                        });
+                        const lines = result.data.text.split(/\n/);
+                        const added = cleanAndAddNames(lines);
+                        laserOverlay.classList.add('hidden');
+                        showToast(`掃描完成！辨識並匯入 ${added} 筆人名，請於下方微調校對。`, '📸');
+                    } else {
+                        throw new Error('離線環境未載入 Tesseract CDN');
+                    }
+                } catch (err) {
+                    laserOverlay.classList.add('hidden');
+                    showToast('目前處於離線模式或圖片較模糊，請手動微調或貼上文字。', '💡');
+                }
+            };
+            img.src = URL.createObjectURL(file);
+            event.target.value = '';
+        }
+
+        // 一鍵模擬帶有光影陰影的簽到表掃描測試
+        function runSampleImageScan() {
+            const previewBox = document.getElementById('scanPreviewBox');
+            const laserOverlay = document.getElementById('laserOverlay');
+            const statusText = document.getElementById('ocrStatusText');
+            const canvas = document.getElementById('ocrCanvas');
+            const ctx = canvas.getContext('2d');
+
+            previewBox.classList.remove('hidden');
+            laserOverlay.classList.remove('hidden');
+            statusText.textContent = '偵測到紙張斜角陰影，啟動抗光影濾鏡修復中...';
+
+            // 繪製一張模擬帶有斜角陰影的社團簽到表
+            canvas.width = 480;
+            canvas.height = 240;
+            const grad = ctx.createLinearGradient(0, 0, 480, 240);
+            grad.addColorStop(0, '#f8fafc');
+            grad.addColorStop(0.55, '#cbd5e1');
+            grad.addColorStop(1, '#64748b'); // 模擬右側陰影
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 480, 240);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 22px "Noto Sans TC", sans-serif';
+            ctx.fillText('🎄 鋼琴社耶誕趴交換禮物簽到表', 35, 42);
+            ctx.font = '18px "Noto Sans TC", sans-serif';
+            const sampleNames = ['1. 許哲瑋', '2. 鄭伊婷', '3. 郭子豪', '4. 謝佩珊', '5. 劉宇軒'];
+            sampleNames.forEach((n, idx) => {
+                ctx.fillText(n, 45 + (idx % 2) * 200, 90 + Math.floor(idx / 2) * 45);
+            });
+
+            setTimeout(() => {
+                applyAntiShadowFilter(canvas, ctx);
+                statusText.textContent = '陰影已消除！正在提取姓名布條...';
+            }, 900);
+
+            setTimeout(() => {
+                laserOverlay.classList.add('hidden');
+                const added = cleanAndAddNames(sampleNames);
+                showToast(`✨ 範例簽到表掃描完成！已提取 ${added} 位成員。`, '📸');
+            }, 1900);
+        }
+
+        /**
+         * ==========================================
+         * 5. 布條飛入禮物袋動畫 & 匯入禮物袋邏輯
+         * ==========================================
+         */
+        function packNamesIntoBag() {
+            const pool = getActivePool();
+            if (pool.staging.length === 0) {
+                showToast('校對清單目前是空的，請先載入人名喔！', '⚠️');
+                return;
+            }
+
+            const namesToPack = [...pool.staging];
+            const stagingContainer = document.getElementById('stagingList');
+            const bagEl = document.getElementById('giftBagGroup');
+            const flyingLayer = document.getElementById('flyingRibbonsLayer');
+
+            const startRect = stagingContainer.getBoundingClientRect();
+            const bagRect = bagEl.getBoundingClientRect();
+            const targetX = bagRect.left + bagRect.width / 2;
+            const targetY = bagRect.top + bagRect.height / 2;
+
+            // 為每個名字建立紅綠金邊飛翔布條
+            namesToPack.forEach((name, idx) => {
+                const ribbon = document.createElement('div');
+                const isRed = idx % 2 === 0;
+                ribbon.className = `fixed px-3 py-1 rounded-full font-bold text-xs text-white border-2 border-amber-300 shadow-lg pointer-events-none transition-all duration-700 ease-in-out ${
+                    isRed ? 'bg-red-600' : 'bg-emerald-700'
+                }`;
+                ribbon.textContent = `🎀 ${name}`;
+
+                const startX = startRect.left + 20 + (idx % 3) * 70;
+                const startY = startRect.top + 15 + Math.floor(idx / 3) * 24;
+
+                ribbon.style.left = `${startX}px`;
+                ribbon.style.top = `${startY}px`;
+                ribbon.style.opacity = '1';
+                ribbon.style.transform = 'scale(1) rotate(0deg)';
+                flyingLayer.appendChild(ribbon);
+
+                setTimeout(() => {
+                    ribbon.style.left = `${targetX - 30}px`;
+                    ribbon.style.top = `${targetY - 12}px`;
+                    ribbon.style.opacity = '0';
+                    ribbon.style.transform = 'scale(0.25) rotate(360deg)';
+                }, 40 + idx * 75);
+
+                setTimeout(() => {
+                    ribbon.remove();
+                }, 850 + idx * 75);
+            });
+
+            // 寫入正式池子資料
+            namesToPack.forEach(name => {
+                if (!pool.participants.includes(name)) {
+                    pool.participants.push(name);
+                    pool.remainingGivers.push(name);
+                    pool.remainingGifts.push(name);
+                }
+            });
+            pool.staging = [];
+            saveState();
+
+            // 聖誕老人開心點頭 + 鈴鐺聲
+            setTimeout(() => {
+                triggerSantaNod();
+                playJingleBellNote(659.25, 0.18, 0);
+                playJingleBellNote(783.99, 0.18, 0.12);
+                playJingleBellNote(1046.5, 0.35, 0.24);
+                renderAllUI();
+                showToast(`🎀 已將 ${namesToPack.length} 條姓名布條塞進聖誕禮物袋！`, '🎅');
+            }, 550);
+        }
+
+        function triggerSantaNod() {
+            const wrapper = document.getElementById('santaWrapper');
+            const bag = document.getElementById('giftBagGroup');
+            wrapper.classList.remove('santa-idle');
+            wrapper.classList.add('santa-nod');
+            bag.classList.add('bag-pulse');
+            setTimeout(() => {
+                wrapper.classList.remove('santa-nod');
+                bag.classList.remove('bag-pulse');
+                wrapper.classList.add('santa-idle');
+            }, 600);
+        }
+
+        function triggerSantaWave() {
+            triggerSantaNod();
+            playJingleMelody();
+            showToast('Ho! Ho! Ho! 聖誕快樂！快來甩袋交換禮物吧！', '🎅');
+        }
+
+        /**
+         * ==========================================
+         * 6. 核心交換抽籤演算法 (避免抽到自己 & 單人點名)
+         * ==========================================
+         */
+        function startShakeAndDraw() {
+            if (isDrawing) return;
+            const pool = getActivePool();
+
+            if (appState.drawMode === 'pair') {
+                if (pool.participants.length < 2) {
+                    showToast('配對交換模式至少需要 2 位成員喔！', '⚠️');
+                    return;
+                }
+                if (pool.remainingGivers.length === 0 || pool.remainingGifts.length === 0) {
+                    showToast('本池所有禮物都已經交換完畢囉！', '🎉');
+                    return;
+                }
+            } else {
+                if (pool.remainingGifts.length === 0) {
+                    showToast('袋子裡的禮物已經全部抽完囉！', '🎉');
+                    return;
+                }
+            }
+
+            isDrawing = true;
+            const btn = document.getElementById('btnShakeDraw');
+            btn.disabled = true;
+            btn.classList.add('opacity-60', 'cursor-not-allowed');
+
+            // 隱藏前一張得獎布條
+            document.getElementById('resultBannerContainer').classList.add('hidden');
+
+            // 啟動聖誕老人劇烈甩袋動畫 + 音效
+            const wrapper = document.getElementById('santaWrapper');
+            wrapper.classList.remove('santa-idle');
+            wrapper.classList.add('santa-shake');
+            playShakeSound();
+
+            // 噴發金色星塵彩帶
+            burstConfetti(35);
+
+            setTimeout(() => {
+                wrapper.classList.remove('santa-shake');
+                wrapper.classList.add('santa-idle');
+
+                const result = executeOneDraw(pool);
+                saveState();
+                renderAllUI();
+
+                if (result) {
+                    displayResultBanner(result);
+                    playWinFanfare();
+                    burstConfetti(90);
+                }
+
+                isDrawing = false;
+                btn.disabled = false;
+                btn.classList.remove('opacity-60', 'cursor-not-allowed');
+            }, 1350);
+        }
+
+        // 執行單次抽籤（保證配對模式絕不會讓最後一人卡死抽到自己）
+        function executeOneDraw(pool) {
+            if (appState.drawMode === 'single') {
+                const randIdx = Math.floor(Math.random() * pool.remainingGifts.length);
+                const picked = pool.remainingGifts.splice(randIdx, 1)[0];
+                const record = {
+                    id: Date.now() + Math.random(),
+                    mode: 'single',
+                    text: `🎯 抽出幸運兒：【${picked}】`,
+                    giver: picked,
+                    receiverGiftOwner: null,
+                    time: new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+                };
+                pool.history.unshift(record);
+                return record;
+            }
+
+            // 配對交換模式 (Giver 抽中 GiftOwner 的禮物，且 Giver !== GiftOwner)
+            const giverIdx = Math.floor(Math.random() * pool.remainingGivers.length);
+            const giver = pool.remainingGivers[giverIdx];
+
+            // 篩選合法的禮物對象（不能是自己）
+            let candidates = pool.remainingGifts.filter(g => g !== giver);
+
+            // 防死鎖保護：若只剩最後 2 人，且另一人也在 remainingGivers 中，避免留下「最後 1 人只能配自己」
+            if (pool.remainingGivers.length === 2 && candidates.length === 2) {
+                const otherGiver = pool.remainingGivers.find(g => g !== giver);
+                if (pool.remainingGifts.includes(otherGiver)) {
+                    // 強制讓當前 giver 拿走 otherGiver 的禮物，這樣下一輪 otherGiver 就會拿走 giver 的禮物，完美閉環！
+                    candidates = [otherGiver];
+                }
+            }
+
+            if (candidates.length === 0) {
+                // 極端情況防呆（例如只剩 1 人手動新增進來）
+                const fallbackOwner = pool.remainingGifts[0];
+                pool.remainingGivers.splice(giverIdx, 1);
+                pool.remainingGifts.splice(0, 1);
+                const record = {
+                    id: Date.now() + Math.random(),
+                    mode: 'pair',
+                    text: `🎁 【${giver}】 ➔ 拿回 【${fallbackOwner}】 的禮物`,
+                    giver,
+                    receiverGiftOwner: fallbackOwner,
+                    time: new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+                };
+                pool.history.unshift(record);
+                return record;
+            }
+
+            const chosenOwner = candidates[Math.floor(Math.random() * candidates.length)];
+            pool.remainingGivers.splice(giverIdx, 1);
+            const giftIdx = pool.remainingGifts.indexOf(chosenOwner);
+            pool.remainingGifts.splice(giftIdx, 1);
+
+            const emoji = appState.currentPool === 'angel' ? '🎁' : '😈';
+            const record = {
+                id: Date.now() + Math.random(),
+                mode: 'pair',
+                text: `${emoji} 【${giver}】 ➔ 抽中 【${chosenOwner}】 的禮物！`,
+                giver,
+                receiverGiftOwner: chosenOwner,
+                time: new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+            };
+            pool.history.unshift(record);
+            return record;
+        }
+
+        // 一鍵全部配對完畢
+        function drawAllRemaining() {
+            if (isDrawing) return;
+            const pool = getActivePool();
+            const count = appState.drawMode === 'pair' ? pool.remainingGivers.length : pool.remainingGifts.length;
+            if (count === 0) {
+                showToast('目前袋子裡沒有待抽名單喔！', '💡');
+                return;
+            }
+
+            let lastResult = null;
+            let guard = 0;
+            while ((appState.drawMode === 'pair' ? pool.remainingGivers.length > 0 : pool.remainingGifts.length > 0) && guard < 200) {
+                lastResult = executeOneDraw(pool);
+                guard++;
+            }
+            saveState();
+            renderAllUI();
+            if (lastResult) {
+                displayResultBanner(lastResult);
+                playWinFanfare();
+                burstConfetti(100);
+                showToast(`⚡ 已完成全部 ${count} 組交換配對！`, '🎉');
+            }
+        }
+
+        function displayResultBanner(record) {
+            const container = document.getElementById('resultBannerContainer');
+            const sub = document.getElementById('resultBannerSub');
+            const main = document.getElementById('resultBannerMain');
+            const banner = document.getElementById('resultBanner');
+
+            sub.textContent = appState.currentPool === 'angel'
+                ? '✨ 天使好禮物池・開獎結果 ✨'
+                : '🔥 地獄壞禮物池・修羅場開獎 🔥';
+            main.textContent = record.text;
+
+            container.classList.remove('hidden');
+            banner.classList.remove('banner-pop');
+            void banner.offsetWidth; // 觸發重繪重播動畫
+            banner.classList.add('banner-pop');
+        }
+
+        function resetCurrentPoolDraw() {
+            const pool = getActivePool();
+            if (pool.participants.length === 0) return;
+
+            openConfirmModal(
+                '重置本池抽籤狀態？',
+                '所有成員都會重新放回禮物袋中，並清空本池目前的開獎紀錄（名單會保留）。',
+                () => {
+                    pool.remainingGivers = [...pool.participants];
+                    pool.remainingGifts = [...pool.participants];
+                    pool.history = [];
+                    document.getElementById('resultBannerContainer').classList.add('hidden');
+                    saveState();
+                    renderAllUI();
+                    showToast('🔄 已將所有名單重新裝回禮物袋！', '🎅');
+                }
+            );
+        }
+
+        function clearEntirePool() {
+            openConfirmModal(
+                '清空整池所有資料？',
+                '這將會刪除目前池子的所有名單、校對清單與歷史紀錄，確定要清空嗎？',
+                () => {
+                    appState.pools[appState.currentPool] = {
+                        staging: [],
+                        participants: [],
+                        remainingGivers: [],
+                        remainingGifts: [],
+                        history: []
+                    };
+                    document.getElementById('resultBannerContainer').classList.add('hidden');
+                    saveState();
+                    renderAllUI();
+                    showToast('🗑️ 已清空目前禮物池的所有資料。', '✨');
+                }
+            );
+        }
+
+        // 一鍵複製交換結果清單
+        function copyHistoryToClipboard() {
+            const pool = getActivePool();
+            if (pool.history.length === 0) {
+                showToast('目前還沒有抽籤紀錄可以複製喔！', '⚠️');
+                return;
+            }
+            const title = appState.currentPool === 'angel' ? '【🎁 天使好禮物池 - 交換結果】' : '【😈 地獄壞禮物池 - 交換結果】';
+            const lines = [...pool.history].reverse().map((r, i) => `${i + 1}. ${r.text} (${r.time})`);
+            const fullText = `${title}\n${lines.join('\n')}`;
+
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = fullText;
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('📋 已將完整交換結果清單複製到剪貼簿！', '✅');
+            } catch (err) {
+                showToast('複製失敗，請手動選取紀錄文字。', '❌');
+            }
+            document.body.removeChild(tempTextarea);
+        }
+
+        /**
+         * ==========================================
+         * 7. 畫面渲染 (UI Render)
+         * ==========================================
+         */
+        function renderStagingList() {
+            const pool = getActivePool();
+            const listEl = document.getElementById('stagingList');
+            const countEl = document.getElementById('stagingCount');
+            countEl.textContent = pool.staging.length;
+
+            if (pool.staging.length === 0) {
+                listEl.innerHTML = '<span class="text-xs text-amber-200/40 italic m-auto">尚未載入名單，請從上方匯入...</span>';
+                return;
+            }
+
+            listEl.innerHTML = pool.staging.map((name, idx) => `
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/25 border border-amber-400/50 text-amber-100 text-xs font-bold">
+                    <span>${escapeHtml(name)}</span>
+                    <button onclick="removeStagingName(${idx})" class="text-rose-300 hover:text-white ml-0.5 font-black" title="移除">×</button>
+                </span>
+            `).join('');
+        }
+
+        function renderAllUI() {
+            renderStagingList();
+
+            const angelPool = appState.pools.angel;
+            const devilPool = appState.pools.devil;
+            document.getElementById('badgeAngelCount').textContent = angelPool.participants.length;
+            document.getElementById('badgeDevilCount').textContent = devilPool.participants.length;
+
+            const pool = getActivePool();
+            const remainCount = appState.drawMode === 'pair' ? pool.remainingGivers.length : pool.remainingGifts.length;
+
+            document.getElementById('bagRemainCount').textContent = remainCount;
+            document.getElementById('bagSvgLabel').textContent = `${remainCount} 份待抽`;
+            document.getElementById('inBagBadge').textContent = `${remainCount} / ${pool.participants.length} 人`;
+
+            // 渲染袋內名單狀態標籤
+            const inBagChips = document.getElementById('inBagChips');
+            if (pool.participants.length === 0) {
+                inBagChips.innerHTML = '<span class="text-xs text-amber-200/40 italic">禮物袋目前是空的喔！</span>';
+            } else {
+                const activeSet = new Set(appState.drawMode === 'pair' ? pool.remainingGivers : pool.remainingGifts);
+                inBagChips.innerHTML = pool.participants.map(name => {
+                    const isStillInBag = activeSet.has(name);
+                    return isStillInBag
+                        ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-700/60 border border-emerald-400/40 text-emerald-100 text-xs font-bold">🎀 ${escapeHtml(name)}</span>`
+                        : `<span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-white/35 text-xs line-through">${escapeHtml(name)}</span>`;
+                }).join('');
+            }
+
+            // 渲染交換歷史紀錄
+            const historyList = document.getElementById('historyList');
+            document.getElementById('historyCountBadge').textContent = `${pool.history.length} 筆`;
+
+            if (pool.history.length === 0) {
+                historyList.innerHTML = `
+                    <div class="text-xs text-amber-200/40 italic text-center py-8">
+                        尚無抽籤紀錄，點擊中間「開始甩袋交換抽籤」揭曉結果！
+                    </div>`;
+            } else {
+                historyList.innerHTML = pool.history.map((item, idx) => {
+                    const roundNum = pool.history.length - idx;
+                    return `
+                        <div class="bg-gradient-to-r from-amber-500/15 to-transparent border-l-4 border-amber-400 rounded-r-xl p-2.5 flex items-center justify-between gap-2">
+                            <div>
+                                <div class="text-[10px] text-amber-300/80 font-bold">第 ${roundNum} 抽・${item.time}</div>
+                                <div class="text-xs sm:text-sm font-bold text-white mt-0.5">${escapeHtml(item.text)}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        /**
+         * ==========================================
+         * 8. 耶誕彩燈、飄雪與慶祝彩帶粒子特效
+         * ==========================================
+         */
+        function initLightsBar() {
+            const bar = document.getElementById('lightsBar');
+            const colors = ['#ef4444', '#22c55e', '#eab308', '#3b82f6', '#ec4899', '#f97316'];
+            let html = '';
+            for (let i = 0; i < 24; i++) {
+                const c = colors[i % colors.length];
+                const delay = (i * 0.15).toFixed(2);
+                html += `<div class="light-bulb w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full" style="background:${c}; box-shadow: 0 0 10px ${c}; animation-delay:${delay}s;"></div>`;
+            }
+            bar.innerHTML = html;
+        }
+
+        // 飄雪背景
+        function initSnowCanvas() {
+            const canvas = document.getElementById('snowCanvas');
+            const ctx = canvas.getContext('2d');
+            let width = canvas.width = window.innerWidth;
+            let height = canvas.height = window.innerHeight;
+
+            window.addEventListener('resize', () => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            });
+
+            const flakes = Array.from({ length: 75 }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                r: Math.random() * 3 + 1.2,
+                d: Math.random() * 1 + 0.4,
+                drift: Math.random() * 0.6 - 0.3
+            }));
+
+            function drawSnow() {
+                ctx.clearRect(0, 0, width, height);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+                ctx.beginPath();
+                flakes.forEach(f => {
+                    ctx.moveTo(f.x, f.y);
+                    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+                });
+                ctx.fill();
+
+                flakes.forEach(f => {
+                    f.y += f.d;
+                    f.x += f.drift;
+                    if (f.y > height) { f.y = -5; f.x = Math.random() * width; }
+                    if (f.x > width) f.x = 0;
+                    if (f.x < 0) f.x = width;
+                });
+                requestAnimationFrame(drawSnow);
+            }
+            drawSnow();
+        }
+
+        // 開獎彩帶粒子系統
+        let confettiParticles = [];
+        function burstConfetti(count = 60) {
+            const canvas = document.getElementById('confettiCanvas');
+            const width = canvas.width = window.innerWidth;
+            const height = canvas.height = window.innerHeight;
+            const colors = ['#fde047', '#ef4444', '#22c55e', '#38bdf8', '#f472b6', '#ffffff'];
+
+            for (let i = 0; i < count; i++) {
+                confettiParticles.push({
+                    x: width / 2 + (Math.random() * 120 - 60),
+                    y: height / 2 - 40,
+                    vx: (Math.random() - 0.5) * 16,
+                    vy: (Math.random() - 0.85) * 16,
+                    size: Math.random() * 7 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rot: Math.random() * 360,
+                    vRot: (Math.random() - 0.5) * 14,
+                    life: 110
+                });
+            }
+        }
+
+        function initConfettiLoop() {
+            const canvas = document.getElementById('confettiCanvas');
+            const ctx = canvas.getContext('2d');
+
+            function updateConfetti() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                confettiParticles = confettiParticles.filter(p => p.life > 0);
+
+                confettiParticles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.35; // 重力
+                    p.rot += p.vRot;
+                    p.life--;
+
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.rot * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.globalAlpha = Math.min(1, p.life / 25);
+                    ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                    ctx.restore();
+                });
+
+                requestAnimationFrame(updateConfetti);
+            }
+            updateConfetti();
+        }
+
+        // 啟動應用程式
+        window.onload = function () {
+            loadState();
+            initLightsBar();
+            initSnowCanvas();
+            initConfettiLoop();
+            updateSoundUI();
+            setDrawMode(appState.drawMode);
+            switchPool(appState.currentPool);
+        };
+    </script>
+</body>
+</html>
